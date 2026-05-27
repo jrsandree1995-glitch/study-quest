@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Study Quest">
+<meta name="theme-color" content="#07080f">
+<title>Study Quest RPG</title>
+<!-- PWA MANIFEST (inline blob, no server needed) -->
+<script>
+(function(){
+  const icons=[];
+  // Generate icon via canvas at multiple sizes
+  [192,512].forEach(sz=>{
+    const c=document.createElement('canvas');c.width=sz;c.height=sz;
+    const ctx=c.getContext('2d');
+    // Background
+    const grad=ctx.createLinearGradient(0,0,sz,sz);
+    grad.addColorStop(0,'#0c0e1c');grad.addColorStop(1,'#1f2345');
+    ctx.fillStyle=grad;ctx.roundRect(0,0,sz,sz,sz*0.18);ctx.fill();
+    // Gold border
+    ctx.strokeStyle='#f0c040';ctx.lineWidth=sz*0.04;
+    ctx.roundRect(sz*0.05,sz*0.05,sz*0.9,sz*0.9,sz*0.14);ctx.stroke();
+    // Sword emoji
+    ctx.font=`${sz*0.52}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('⚔',sz/2,sz*0.46);
+    // Text
+    ctx.fillStyle='#f0c040';ctx.font=`700 ${sz*0.1}px Cinzel,serif`;
+    ctx.fillText('STUDY QUEST',sz/2,sz*0.82);
+    icons.push({src:c.toDataURL('image/png'),sizes:`${sz}x${sz}`,type:'image/png',purpose:'any maskable'});
+  });
+  const manifest={
+    name:'Study Quest RPG',short_name:'Study Quest',
+    description:'Tu compañero de estudio gamificado',
+    start_url:'./',scope:'./',display:'standalone',
+    orientation:'portrait',
+    background_color:'#07080f',theme_color:'#07080f',
+    icons
+  };
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('link');
+  link.rel='manifest';link.href=url;
+  document.currentScript.insertAdjacentElement('afterend',link);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600;700&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07080f;--s1:#0c0e1c;--s2:#11142a;--s3:#181b38;--s4:#1f2345;
+  --gold:#f0c040;--gold2:#c8960a;--gold3:#8a6200;
+  --cyan:#00e5ff;--cyan2:#0097a7;--cyan3:#004d6b;
+  --purple:#b06cff;--purple2:#6a0dad;
+  --green:#39ff6a;--green2:#1a7a30;
+  --red:#ff4466;--orange:#ff8c00;--amber:#ffb300;
+  --text:#e8eaf6;--text2:#9090b8;--text3:#5a5a82;--text4:#3a3a5a;
+  --border:#252840;--border2:#303360;
+  --r:12px;--r2:8px;
+  --font:'Exo 2',sans-serif;--title:'Cinzel',serif;--display:'Cinzel Decorative',serif;
+  --accent:#f0c040;
+}
+html,body{min-height:100vh;font-family:var(--font);background:var(--bg);color:var(--text);font-size:13px;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--s1)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ── REGISTER ── */
+#register-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.reg-card{background:var(--s1);border:1px solid var(--border2);border-radius:16px;padding:28px 24px;width:100%;max-width:480px;position:relative;overflow:hidden}
+.reg-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--purple2),var(--cyan),var(--gold))}
+.reg-logo{text-align:center;margin-bottom:22px}
+.reg-logo .rtitle{font-family:var(--display);font-size:20px;color:var(--gold);letter-spacing:.04em}
+.reg-logo .rsub{font-size:10px;color:var(--text3);margin-top:4px;letter-spacing:.1em;text-transform:uppercase}
+rlabel{font-size:11px;color:var(--text2);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;display:block;margin-top:12px}
+.rinput{width:100%;background:var(--s2);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:13px;padding:9px 12px;border-radius:var(--r2);outline:none;transition:border-color .2s}
+.rinput:focus{border-color:var(--cyan)}
+.class-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.class-opt{background:var(--s2);border:1px solid var(--border);border-radius:var(--r2);padding:10px 6px;text-align:center;cursor:pointer;transition:all .2s}
+.class-opt:hover{background:var(--s3)}
+.class-opt.sel{border-color:var(--gold);background:var(--s3)}
+.class-opt .cicon{font-size:26px;display:block;margin-bottom:4px}
+.class-opt .cname{font-family:var(--title);font-size:10px;color:var(--gold)}
+.class-opt .cdesc{font-size:9px;color:var(--text3);margin-top:1px}
+.color-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cdot{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .2s}
+.cdot.sel{border-color:white;transform:scale(1.25)}
+.btn-reg{width:100%;padding:11px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a0a00;font-family:var(--title);font-size:13px;font-weight:700;border:none;border-radius:var(--r2);cursor:pointer;letter-spacing:.05em;margin-top:14px}
+.btn-reg:hover{filter:brightness(1.1)}
+.reg-err{font-size:11px;color:var(--red);margin-top:6px;display:none}
+
+/* ── APP ── */
+#app{display:none;max-width:740px;margin:0 auto;padding:10px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:4px;margin-bottom:12px;position:sticky;top:6px;z-index:100}
+nav button{padding:7px 2px;background:none;border:none;color:var(--text3);font-family:var(--font);font-size:10px;cursor:pointer;border-radius:6px;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button i{font-size:17px}
+nav button.active{background:var(--s3);color:var(--gold);border:1px solid var(--gold3)}
+.page{display:none}.page.active{display:block}
+
+/* ── HERO BANNER ── */
+.hero-banner{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;position:relative;overflow:hidden}
+.hero-banner::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--purple2),var(--cyan),var(--gold))}
+.hero-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.h-avatar{width:50px;height:50px;border-radius:50%;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;position:relative}
+.h-avatar .lvbadge{position:absolute;bottom:-4px;right:-4px;background:var(--gold);color:#1a0a00;font-size:9px;font-weight:700;font-family:var(--title);border-radius:10px;padding:1px 5px}
+.h-name{font-family:var(--title);font-size:15px;color:var(--gold);font-weight:600}
+.h-class{font-size:11px;margin-top:2px;font-weight:500}
+.h-email{font-size:10px;color:var(--text3);margin-top:1px}
+.xp-row{display:flex;justify-content:space-between;font-size:10px;color:var(--text2);margin-bottom:4px}
+.xp-track{height:5px;background:var(--s3);border-radius:3px;overflow:hidden}
+.xp-fill{height:100%;border-radius:3px;transition:width .8s ease;background:var(--accent)}
+
+/* ── STATS + CALENDAR GRID ── */
+.stats-cal-wrap{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.stats-col{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gem{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:8px 6px;text-align:center}
+.gem .gval{font-size:17px;font-weight:700;font-family:var(--title)}
+.gem .glbl{font-size:9px;color:var(--text2);margin-top:1px;text-transform:uppercase;letter-spacing:.04em}
+
+/* ── MINI CALENDAR ── */
+.mini-cal{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:8px}
+.cal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.cal-month{font-family:var(--title);font-size:10px;color:var(--gold);letter-spacing:.05em}
+.cal-nav{background:none;border:none;color:var(--text2);cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px}
+.cal-nav:hover{color:var(--text)}
+.cal-days-hdr{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;margin-bottom:4px}
+.cal-dh{font-size:9px;color:var(--text3);text-align:center;padding:1px 0}
+.cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-day{border-radius:4px;padding:3px 1px;text-align:center;font-size:10px;font-family:var(--title);cursor:default;min-height:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.cal-day.empty{background:transparent}
+.cal-day.study-day{background:var(--cyan3);color:var(--cyan);border:1px solid var(--cyan2)}
+.cal-day.rest-day{background:#1a0d2a;color:#7a5a8a;border:1px solid #2a1a3a}
+.cal-day.work-day{background:#1a1530;color:#6a5a9a;border:1px solid #252545}
+.cal-day.today-day{border:1px solid var(--gold)!important;color:var(--gold)!important}
+.cal-day.done-day{background:var(--green2)!important;color:var(--green)!important;border-color:var(--green2)!important}
+.cal-dot{width:3px;height:3px;border-radius:50%;margin-top:1px}
+.cal-legend{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.cal-leg{display:flex;align-items:center;gap:3px;font-size:9px;color:var(--text3)}
+.cal-leg-dot{width:7px;height:7px;border-radius:2px}
+
+/* ── CARDS & SECTIONS ── */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.sec-title{font-family:var(--title);font-size:11px;color:var(--gold);letter-spacing:.07em;margin-bottom:10px;display:flex;align-items:center;gap:8px;text-transform:uppercase}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600}
+.b-legend{background:#2a1a00;color:var(--gold);border:1px solid var(--gold3)}
+.b-epic{background:#2a0d4a;color:var(--purple)}
+.b-rare{background:#0a2040;color:var(--cyan)}
+.b-common{background:#0a2010;color:var(--green)}
+.b-done{background:#0a2010;color:var(--green)}
+.b-gray{background:var(--s2);color:var(--text3)}
+
+/* ── MISSION CARDS ── */
+.mcard{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:8px;transition:border-color .2s}
+.mcard.today{border-color:var(--cyan)}
+.mcard.done{border-color:var(--green2);opacity:.75}
+.mcard.locked{opacity:.38}
+.mhead{display:flex;align-items:flex-start;gap:10px}
+.micon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+.mtitle{font-family:var(--title);font-size:12px;font-weight:600}
+.msub{font-size:11px;color:var(--text2);margin-top:2px}
+.mright{margin-left:auto;text-align:right;flex-shrink:0}
+.mxp{font-size:12px;font-weight:700;font-family:var(--title);color:var(--gold)}
+.pbar{height:4px;background:var(--s3);border-radius:2px;overflow:hidden;margin-top:7px}
+.pfill{height:100%;border-radius:2px;transition:width .6s}
+
+/* ── LEARNING PATH ── */
+.lp-step{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:7px;position:relative;overflow:hidden}
+.lp-step.cur{border-color:var(--cyan)}
+.lp-step.cur::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--cyan)}
+.lp-step.done{border-color:var(--green2);opacity:.7}
+.lp-step.done::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green)}
+.lp-step.locked{opacity:.32}
+.lp-num{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;font-family:var(--title);flex-shrink:0}
+.lp-title{font-family:var(--title);font-size:11px;font-weight:600;margin-bottom:3px}
+.lp-link{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--cyan);margin-top:5px;text-decoration:none;word-break:break-all}
+.lp-link:hover{color:white}
+.lp-time{font-size:10px;color:var(--text3);margin-top:3px}
+.lp-bm{background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;margin-top:7px}
+.lp-bm-lbl{font-size:9px;color:var(--cyan);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.lp-bm-txt{font-size:12px;color:var(--text)}
+.lp-phase-hdr{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+
+/* ── POMO ── */
+.pomo-box{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:18px;text-align:center;margin-bottom:10px;position:relative;overflow:hidden}
+.pomo-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--purple))}
+.pomo-phase{font-size:10px;letter-spacing:.15em;text-transform:uppercase;font-weight:600;margin-bottom:6px}
+.pomo-time{font-family:var(--title);font-size:58px;font-weight:700;line-height:1;letter-spacing:.04em;transition:color .3s}
+.pomo-prog{margin:10px 0;height:5px;background:var(--s3);border-radius:3px;overflow:hidden}
+.pomo-pfill{height:100%;border-radius:3px;transition:width 1s linear}
+.pomo-cycles{display:flex;gap:5px;justify-content:center;margin:8px 0}
+.cgem{width:11px;height:11px;border-radius:3px;background:var(--s3);border:1px solid var(--border);transition:all .3s}
+.cgem.done{background:var(--cyan);border-color:var(--cyan2)}
+.pomo-gbox{background:var(--s2);border:1px solid var(--border);border-radius:7px;padding:9px 13px;margin:10px 0;text-align:left}
+.pomo-btns{display:flex;gap:7px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+
+/* ── TROPHIES ── */
+.trophy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.trophy{background:var(--s1);border:1px solid var(--border);border-radius:9px;padding:11px;text-align:center}
+.trophy.unlocked{border-color:var(--gold3)}
+.trophy.locked-t{opacity:.3}
+
+/* ── BUTTONS ── */
+.btn{padding:8px 15px;border-radius:8px;font-family:var(--font);font-size:12px;cursor:pointer;font-weight:600;border:none;transition:all .15s}
+.btn-gold{background:var(--gold);color:#1a0a00}
+.btn-gold:hover{filter:brightness(1.1)}
+.btn-cyan{background:var(--cyan);color:#001a20}
+.btn-cyan:hover{filter:brightness(1.1)}
+.btn-ghost{background:none;border:1px solid var(--border);color:var(--text2);font-family:var(--font);font-size:12px;padding:7px 13px;border-radius:8px;cursor:pointer}
+.btn-ghost:hover{border-color:var(--cyan2);color:var(--cyan)}
+.btn-danger{background:none;border:1px solid #3a1020;color:var(--red);font-family:var(--font);font-size:11px;padding:6px 12px;border-radius:8px;cursor:pointer}
+.btn-sm{padding:5px 11px;font-size:11px}
+input,select,textarea{width:100%;background:var(--s2);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:13px;padding:8px 11px;border-radius:8px;outline:none;transition:border-color .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
+.flabel{font-size:10px;color:var(--text2);display:block;margin-bottom:3px;margin-top:9px;letter-spacing:.05em;text-transform:uppercase}
+.skill-wrap{margin-bottom:10px}
+.skill-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.skill-name{font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px}
+.skill-track{height:5px;background:var(--s3);border-radius:3px;overflow:hidden}
+.skill-fill{height:100%;border-radius:3px;transition:width .6s}
+.log-item{border-top:1px solid var(--border);padding:9px 0;display:flex;justify-content:space-between;align-items:flex-start}
+.log-item:first-child{border-top:none}
+.empty{text-align:center;padding:28px;color:var(--text3);font-size:12px}
+.empty i{font-size:28px;display:block;margin-bottom:7px;color:var(--text4)}
+.today-hint{background:var(--s2);border:1px solid var(--cyan3);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.th-lbl{font-size:9px;color:var(--cyan);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px;font-weight:600}
+.th-row{display:flex;align-items:flex-start;gap:7px;margin-bottom:4px}
+.th-dot{width:5px;height:5px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.th-text{font-size:11px;color:var(--text);line-height:1.5}
+.tabs{display:flex;gap:3px;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:4px;overflow-x:auto}
+.tab-btn{padding:5px 13px;background:none;border:none;color:var(--text3);font-family:var(--font);font-size:11px;cursor:pointer;border-radius:6px 6px 0 0;white-space:nowrap;transition:all .2s}
+.tab-btn.active{background:var(--s3);color:var(--gold)}
+
+/* ── MODAL ── */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px}
+.modal-box{background:var(--s1);border:1px solid var(--border2);border-radius:var(--r);padding:18px;width:100%;max-width:380px;position:relative}
+.modal-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--purple))}
+
+/* ── LEVEL UP ── */
+.lvup-ov{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:2000;animation:fadeIn .3s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.lvup-card{background:var(--s1);border:2px solid var(--gold);border-radius:16px;padding:28px;text-align:center;max-width:340px;width:90%;animation:popIn .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes popIn{0%{transform:scale(.5);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* ── PWA / ANDROID ── */
+#app{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+nav{top:calc(6px + env(safe-area-inset-top,0px))}
+#install-banner{display:none;background:linear-gradient(135deg,var(--s2),var(--s3));border:1px solid var(--gold3);border-radius:var(--r);padding:12px 14px;margin-bottom:10px;position:relative}
+#install-banner::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--cyan))}
+.inst-title{font-family:var(--title);font-size:12px;color:var(--gold);margin-bottom:3px}
+.inst-body{font-size:11px;color:var(--text2);margin-bottom:9px;line-height:1.5}
+.inst-btns{display:flex;gap:7px}
+#notif-perm-bar{display:none;background:var(--s2);border:1px solid var(--cyan3);border-radius:var(--r);padding:10px 13px;margin-bottom:10px;align-items:center;gap:10px}
+.npb-icon{width:32px;height:32px;border-radius:7px;background:var(--cyan3);color:var(--cyan);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.npb-text{flex:1;font-size:11px;color:var(--text2);line-height:1.5}
+.npb-text strong{color:var(--cyan);display:block;font-size:12px;margin-bottom:1px}
+
+/* ── NOTIFICATION TOAST ── */
+#notif-toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:3000;width:calc(100% - 32px);max-width:480px;pointer-events:none;display:flex;flex-direction:column;gap:8px}
+.notif-card{background:var(--s1);border:1px solid var(--gold3);border-radius:var(--r);padding:13px 16px;display:flex;align-items:center;gap:11px;pointer-events:all;animation:slideDown .35s cubic-bezier(.34,1.56,.64,1);box-shadow:0 4px 24px rgba(0,0,0,.7)}
+.notif-card.warn{border-color:var(--amber)}
+.notif-card.danger{border-color:var(--red)}
+@keyframes slideDown{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:translateY(0)}}
+.notif-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.notif-title{font-family:var(--title);font-size:12px;font-weight:600;margin-bottom:2px}
+.notif-body{font-size:11px;color:var(--text2);line-height:1.4}
+.notif-close{margin-left:auto;background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;flex-shrink:0;padding:2px}
+.notif-close:hover{color:var(--text)}
+
+/* ── PRE-SESSION REMINDER BANNER ── */
+#reminder-banner{display:none;background:var(--s2);border:1px solid var(--amber);border-radius:var(--r);padding:12px 14px;margin-bottom:10px;position:relative;overflow:hidden}
+#reminder-banner::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--amber)}
+.rem-title{font-family:var(--title);font-size:12px;color:var(--amber);margin-bottom:3px}
+.rem-body{font-size:11px;color:var(--text2);line-height:1.5}
+.rem-countdown{font-family:var(--title);font-size:22px;color:var(--amber);margin:6px 0 2px}
+
+/* ── TUTOR AI ── */
+.tutor-wrap{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:10px;position:relative}
+.tutor-wrap::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--green),var(--cyan),var(--purple))}
+.tutor-header{padding:12px 14px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.tutor-avatar{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--green2),var(--cyan3));display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;border:1px solid var(--green2)}
+.tutor-hname{font-family:var(--title);font-size:11px;color:var(--green);font-weight:600}
+.tutor-hsub{font-size:10px;color:var(--text3);margin-top:1px}
+.tutor-skill-tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--border);overflow-x:auto;flex-wrap:nowrap}
+.tutor-tab{padding:4px 11px;border-radius:20px;font-size:10px;font-family:var(--title);font-weight:600;letter-spacing:.04em;cursor:pointer;border:1px solid var(--border);background:var(--s2);color:var(--text3);white-space:nowrap;transition:all .2s}
+.tutor-tab.active{background:var(--s3);border-color:currentColor}
+.tutor-msgs{height:320px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.tutor-msgs::-webkit-scrollbar{width:3px}
+.msg-row{display:flex;gap:8px;align-items:flex-start}
+.msg-row.user{flex-direction:row-reverse}
+.msg-bubble{max-width:82%;padding:9px 12px;border-radius:10px;font-size:12px;line-height:1.6}
+.msg-bubble.ai{background:var(--s2);border:1px solid var(--border);color:var(--text);border-radius:4px 10px 10px 10px}
+.msg-bubble.ai strong{color:var(--cyan)}
+.msg-bubble.ai code{background:var(--s3);color:var(--green);font-family:monospace;padding:1px 5px;border-radius:4px;font-size:11px}
+.msg-bubble.ai pre{background:var(--s3);border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin:6px 0;overflow-x:auto}
+.msg-bubble.ai pre code{background:none;padding:0;font-size:11px;color:var(--cyan)}
+.msg-bubble.user{background:var(--cyan3);border:1px solid var(--cyan2);color:var(--text);border-radius:10px 4px 10px 10px}
+.msg-ava{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:1px}
+.msg-ava.ai{background:var(--green2);color:var(--green);border:1px solid var(--green2)}
+.msg-ava.user{background:var(--cyan3);color:var(--cyan)}
+.tutor-typing{display:none;align-items:center;gap:5px;padding:4px 0}
+.typing-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 1.2s infinite}
+.typing-dot:nth-child(2){animation-delay:.2s}
+.typing-dot:nth-child(3){animation-delay:.4s}
+@keyframes pulse{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.tutor-input-row{padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:7px;align-items:flex-end}
+.tutor-input{flex:1;background:var(--s2);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:12px;padding:8px 11px;border-radius:8px;outline:none;resize:none;min-height:36px;max-height:90px;transition:border-color .2s;line-height:1.4}
+.tutor-input:focus{border-color:var(--green)}
+.tutor-send{width:34px;height:34px;border-radius:7px;background:var(--green2);border:1px solid var(--green);color:var(--green);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;transition:all .15s}
+.tutor-send:hover{background:var(--green);color:#001a08}
+.tutor-send:disabled{opacity:.4;cursor:default}
+.tutor-chips{display:flex;gap:5px;padding:0 10px 8px;flex-wrap:wrap}
+.chip{background:var(--s2);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:10px;color:var(--text2);cursor:pointer;transition:all .15s;white-space:nowrap}
+.chip:hover{border-color:var(--green);color:var(--green)}
+.xp-pill{display:inline-flex;align-items:center;gap:3px;background:#1a2200;border:1px solid var(--green2);border-radius:10px;padding:2px 7px;font-size:10px;color:var(--green);font-family:var(--title);margin-top:4px}
+
+/* ── STATS PAGE ── */
+.stats-kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-bottom:10px}
+.kpi-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;position:relative;overflow:hidden}
+.kpi-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.kpi-val{font-family:var(--title);font-size:26px;font-weight:700;line-height:1}
+.kpi-lbl{font-size:10px;color:var(--text2);margin-top:4px;text-transform:uppercase;letter-spacing:.06em}
+.kpi-delta{font-size:10px;margin-top:5px;font-weight:600}
+.chart-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.chart-title{font-family:var(--title);font-size:11px;color:var(--gold);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.chart-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.chart-wrap{position:relative;height:180px}
+.chart-wrap-tall{position:relative;height:200px}
+.stats-range{display:flex;gap:4px;margin-bottom:12px}
+.range-btn{padding:4px 11px;background:var(--s2);border:1px solid var(--border);border-radius:20px;font-size:10px;color:var(--text3);cursor:pointer;font-family:var(--title);letter-spacing:.04em;transition:all .15s}
+.range-btn.active{background:var(--s3);border-color:var(--gold);color:var(--gold)}
+.skill-stat-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.skill-stat-row:last-child{border-bottom:none}
+.skill-stat-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.skill-stat-bar{flex:1;height:5px;background:var(--s3);border-radius:3px;overflow:hidden}
+.skill-stat-fill{height:100%;border-radius:3px;transition:width .6s ease}
+.best-streak-badge{background:var(--s3);border:1px solid var(--border2);border-radius:8px;padding:8px 11px;display:flex;align-items:center;gap:8px;margin-top:8px}
+
+/* ── SCHEDULE TABLE ── */
+.schedule-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+.schedule-table th{color:var(--text2);font-weight:500;padding:5px 4px;text-align:left;border-bottom:1px solid var(--border);font-family:var(--title);font-size:10px}
+.schedule-table td{padding:6px 4px;border-bottom:1px solid var(--border);vertical-align:top}
+.sched-study{color:var(--cyan)}
+.sched-rest{color:#7a5a8a}
+.sched-work{color:var(--text3)}
+</style>
+</head>
+<body>
+
+<!-- REGISTER -->
+<div id="register-screen">
+<div class="reg-card">
+  <div class="reg-logo">
+    <div class="rtitle">⚔ Study Quest RPG</div>
+    <div class="rsub">Tu viaje de conocimiento comienza aquí</div>
+  </div>
+  <div>
+    <rlabel style="font-size:11px;color:var(--text2);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;display:block">Nombre de héroe</rlabel>
+    <input class="rinput" type="text" id="reg-name" placeholder="Ej: Guerrero del Dato" maxlength="30" />
+  </div>
+  <div style="margin-top:10px">
+    <rlabel style="font-size:11px;color:var(--text2);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;display:block">Correo</rlabel>
+    <input class="rinput" type="email" id="reg-email" placeholder="tu@correo.com" />
+  </div>
+  <div style="margin-top:12px">
+    <rlabel style="font-size:11px;color:var(--text2);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;display:block">Elige tu clase</rlabel>
+    <div class="class-grid">
+      <div class="class-opt" onclick="selClass(this,'Mago','🧙','#b06cff')"><span class="cicon">🧙</span><div class="cname">Mago</div><div class="cdesc">Arcano</div></div>
+      <div class="class-opt" onclick="selClass(this,'Guerrero','⚔️','#ff4466')"><span class="cicon">⚔️</span><div class="cname">Guerrero</div><div class="cdesc">Fuerza</div></div>
+      <div class="class-opt" onclick="selClass(this,'Arquero','🏹','#39ff6a')"><span class="cicon">🏹</span><div class="cname">Arquero</div><div class="cdesc">Precisión</div></div>
+      <div class="class-opt" onclick="selClass(this,'Paladín','🛡️','#00e5ff')"><span class="cicon">🛡️</span><div class="cname">Paladín</div><div class="cdesc">Protector</div></div>
+      <div class="class-opt" onclick="selClass(this,'Bardo','🎵','#ffb300')"><span class="cicon">🎵</span><div class="cname">Bardo</div><div class="cdesc">Creativo</div></div>
+      <div class="class-opt" onclick="selClass(this,'Nigromante','💀','#9090b8')"><span class="cicon">💀</span><div class="cname">Nigromante</div><div class="cdesc">Sombras</div></div>
+    </div>
+  </div>
+  <div style="margin-top:12px">
+    <rlabel style="font-size:11px;color:var(--text2);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;display:block">Color de acento</rlabel>
+    <div class="color-row">
+      <div class="cdot sel" style="background:#f0c040" onclick="selColor(this,'#f0c040')"></div>
+      <div class="cdot" style="background:#00e5ff" onclick="selColor(this,'#00e5ff')"></div>
+      <div class="cdot" style="background:#b06cff" onclick="selColor(this,'#b06cff')"></div>
+      <div class="cdot" style="background:#39ff6a" onclick="selColor(this,'#39ff6a')"></div>
+      <div class="cdot" style="background:#ff4466" onclick="selColor(this,'#ff4466')"></div>
+      <div class="cdot" style="background:#ff8c00" onclick="selColor(this,'#ff8c00')"></div>
+      <div class="cdot" style="background:#e040fb" onclick="selColor(this,'#e040fb')"></div>
+      <div class="cdot" style="background:#00bcd4" onclick="selColor(this,'#00bcd4')"></div>
+    </div>
+  </div>
+  <div class="reg-err" id="reg-err">Completa todos los campos y elige tu clase.</div>
+  <button class="btn-reg" onclick="register()">⚔ Comenzar la aventura</button>
+</div>
+</div>
+
+<!-- APP -->
+<div id="app">
+<nav style="grid-template-columns:repeat(6,1fr)">
+  <button class="active" onclick="goto('base')"><i class="ti ti-home"></i>Base</button>
+  <button onclick="goto('ruta')"><i class="ti ti-map"></i>Ruta</button>
+  <button onclick="goto('arena')"><i class="ti ti-clock"></i>Arena</button>
+  <button onclick="goto('grimorio')"><i class="ti ti-books"></i>Grimorio</button>
+  <button onclick="goto('stats')"><i class="ti ti-chart-line"></i>Stats</button>
+  <button onclick="goto('trofeos')"><i class="ti ti-trophy"></i>Logros</button>
+</nav>
+
+<!-- BASE -->
+<div id="page-base" class="page active">
+  <!-- PWA INSTALL BANNER -->
+<div id="install-banner">
+  <div class="inst-title">⚔ Instala Study Quest en tu celular</div>
+  <div class="inst-body">Tenla como app nativa — ícono en tu pantalla de inicio, pantalla completa y notificaciones reales de Android.</div>
+  <div class="inst-btns">
+    <button class="btn btn-gold btn-sm" id="btn-install" onclick="installPWA()"><i class="ti ti-download"></i> Instalar app</button>
+    <button class="btn btn-ghost btn-sm" onclick="dismissInstall()">Ahora no</button>
+  </div>
+</div>
+<!-- NOTIFICATION PERMISSION BAR -->
+<div id="notif-perm-bar">
+  <div class="npb-icon"><i class="ti ti-bell"></i></div>
+  <div class="npb-text"><strong>Activa notificaciones de Android</strong>Para recibir el aviso de 10 min antes de tu misión en la barra de estado, incluso con la pantalla apagada.</div>
+  <button class="btn btn-cyan btn-sm" onclick="requestNotifPerm()" style="flex-shrink:0;font-size:11px"><i class="ti ti-bell-ringing"></i> Activar</button>
+</div>
+<div class="hero-banner">
+    <div class="hero-top">
+      <div class="h-avatar" id="h-avatar"><div class="lvbadge" id="h-lv">1</div></div>
+      <div style="flex:1;min-width:0">
+        <div class="h-name" id="h-name">—</div>
+        <div class="h-class" id="h-class">—</div>
+        <div class="h-email" id="h-email">—</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-family:var(--title);font-size:10px;color:var(--text2)">NIVEL</div>
+        <div style="font-family:var(--title);font-size:28px;font-weight:700;color:var(--gold)" id="h-lvbig">1</div>
+      </div>
+    </div>
+    <div class="xp-row"><span>XP · <span id="h-lv-title">Novato</span></span><span id="h-xp-lbl">0 / 100</span></div>
+    <div class="xp-track"><div class="xp-fill" id="h-xp-fill" style="width:0%"></div></div>
+    <!-- STATS + CALENDAR -->
+    <div class="stats-cal-wrap">
+      <div class="stats-col">
+        <div class="gem"><div class="gval" id="g-xp" style="color:var(--gold)">0</div><div class="glbl">XP Total</div></div>
+        <div class="gem"><div class="gval" id="g-streak" style="color:var(--cyan)">0</div><div class="glbl">Racha</div></div>
+        <div class="gem"><div class="gval" id="g-done" style="color:var(--green)">0</div><div class="glbl">Misiones</div></div>
+        <div class="gem"><div class="gval" id="g-mins" style="color:var(--purple)">0</div><div class="glbl">Minutos</div></div>
+      </div>
+      <div>
+        <div class="mini-cal">
+          <div class="cal-header">
+            <button class="cal-nav" onclick="calPrev()">‹</button>
+            <div class="cal-month" id="cal-month-lbl">—</div>
+            <button class="cal-nav" onclick="calNext()">›</button>
+          </div>
+          <div class="cal-days-hdr">
+            <div class="cal-dh">D</div><div class="cal-dh">L</div><div class="cal-dh">M</div>
+            <div class="cal-dh">M</div><div class="cal-dh">J</div><div class="cal-dh">V</div>
+            <div class="cal-dh">S</div>
+          </div>
+          <div class="cal-days" id="cal-days"></div>
+          <div class="cal-legend">
+            <div class="cal-leg"><div class="cal-leg-dot" style="background:var(--cyan3);border:1px solid var(--cyan2)"></div>Estudio</div>
+            <div class="cal-leg"><div class="cal-leg-dot" style="background:var(--green2)"></div>Completado</div>
+            <div class="cal-leg"><div class="cal-leg-dot" style="background:#1a0d2a;border:1px solid #2a1a3a"></div>Descanso</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="reward-wrap"></div>
+  <div id="reminder-banner">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+      <i class="ti ti-bell-ringing" style="font-size:16px;color:var(--amber)"></i>
+      <div class="rem-title">¡La batalla comienza pronto!</div>
+      <button onclick="dismissReminder()" style="margin-left:auto;background:none;border:none;color:var(--text3);cursor:pointer;font-size:15px">✕</button>
+    </div>
+    <div class="rem-countdown" id="rem-countdown">10:00</div>
+    <div class="rem-body" id="rem-body">Prepárate para tu misión de hoy.</div>
+    <div style="display:flex;gap:7px;margin-top:9px">
+      <button class="btn btn-gold btn-sm" onclick="goto('arena')"><i class="ti ti-sword"></i> Ir a la Arena</button>
+      <button class="btn btn-ghost btn-sm" onclick="dismissReminder()">Más tarde</button>
+    </div>
+  </div>
+  <div id="today-block"></div>
+  <div class="sec-title"><i class="ti ti-sword"></i>Habilidades</div>
+  <div id="skills-bars"></div>
+</div>
+
+<!-- RUTA -->
+<div id="page-ruta" class="page">
+  <div class="tabs" id="ruta-tabs"></div>
+  <div id="ruta-content"></div>
+</div>
+
+<!-- ARENA -->
+<div id="page-arena" class="page">
+  <div id="arena-setup">
+    <div class="sec-title"><i class="ti ti-flame"></i>Arena de concentración</div>
+    <div class="card">
+      <div class="flabel">Misión</div>
+      <select id="ar-mission"></select>
+      <div class="flabel">Objetivo de hoy</div>
+      <input type="text" id="ar-goal" placeholder="Ej: Completar módulo 3 de SQL" />
+      <div class="flabel">Modo</div>
+      <select id="ar-mode">
+        <option value="50">Asalto largo · 50 min estudio + 10 descanso</option>
+        <option value="25">Escaramuza · 25 min estudio + 5 descanso</option>
+      </select>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-gold" style="flex:1" onclick="startArena()"><i class="ti ti-player-play"></i> ¡A la arena!</button>
+        <button class="btn btn-ghost" onclick="arenaHint()">Consejo ↗</button>
+      </div>
+    </div>
+  </div>
+  <div id="arena-battle" style="display:none">
+    <div class="pomo-box">
+      <div class="pomo-phase" id="ar-phase" style="color:var(--cyan)">EN BATALLA</div>
+      <div class="pomo-time" id="ar-timer" style="color:var(--cyan)">50:00</div>
+      <div class="pomo-prog"><div class="pomo-pfill" id="ar-prog" style="width:100%;background:var(--cyan)"></div></div>
+      <div class="pomo-cycles" id="ar-cycles"></div>
+      <div class="pomo-gbox">
+        <div style="font-size:9px;color:var(--cyan);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px">Objetivo</div>
+        <div style="font-size:13px;font-weight:500" id="ar-goal-show"></div>
+      </div>
+      <div class="pomo-btns">
+        <button class="btn btn-ghost btn-sm" id="btn-pause" onclick="toggleArena()"><i class="ti ti-player-pause"></i> Pausar</button>
+        <button class="btn btn-ghost btn-sm" onclick="skipPhase()"><i class="ti ti-skip-forward"></i> Saltar</button>
+        <button class="btn btn-danger btn-sm" onclick="endArena()"><i class="ti ti-door-exit"></i> Terminar</button>
+      </div>
+    </div>
+  </div>
+  <div id="arena-victory" style="display:none">
+    <div class="card" style="text-align:center;border-color:var(--gold)">
+      <div style="font-size:40px;margin-bottom:8px">👑</div>
+      <div style="font-family:var(--title);font-size:17px;color:var(--gold);margin-bottom:5px">¡Victoria!</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:14px" id="vic-sum"></div>
+      <div class="pomo-gbox" style="margin-bottom:12px">
+        <div style="font-size:9px;color:var(--cyan);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px">¿Cumpliste tu meta?</div>
+        <div style="font-size:13px" id="vic-goal"></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center">
+        <button class="btn btn-gold" onclick="claimVictory(true)"><i class="ti ti-check"></i> Sí, cumplida</button>
+        <button class="btn btn-ghost" onclick="claimVictory(false)"><i class="ti ti-adjustments"></i> Parcial</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GRIMORIO -->
+<div id="page-grimorio" class="page">
+  <!-- TUTOR AI -->
+  <div class="sec-title"><i class="ti ti-brain"></i>Tutor del Grimorio</div>
+  <div class="tutor-wrap" id="tutor-wrap">
+    <div class="tutor-header">
+      <div class="tutor-avatar"><i class="ti ti-brain" style="font-size:17px;color:var(--green)"></i></div>
+      <div style="flex:1">
+        <div class="tutor-hname">Arcanis · Tutor de Conocimiento</div>
+        <div class="tutor-hsub">Powered by Claude · Pregunta sobre tu habilidad activa</div>
+      </div>
+      <div id="tutor-xp-earned" style="display:none"></div>
+    </div>
+    <div class="tutor-skill-tabs" id="tutor-tabs"></div>
+    <div class="tutor-msgs" id="tutor-msgs"></div>
+    <div class="tutor-typing" id="tutor-typing">
+      <div class="msg-ava ai"><i class="ti ti-brain" style="font-size:12px"></i></div>
+      <div style="display:flex;gap:4px;align-items:center;padding:8px 12px;background:var(--s2);border-radius:4px 10px 10px 10px;border:1px solid var(--border)">
+        <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+      </div>
+    </div>
+    <div class="tutor-chips" id="tutor-chips"></div>
+    <div class="tutor-input-row">
+      <textarea class="tutor-input" id="tutor-input" rows="1" placeholder="Haz una pregunta a Arcanis…" onkeydown="tutorKeydown(event)" oninput="this.style.height='36px';this.style.height=Math.min(this.scrollHeight,90)+'px'"></textarea>
+      <button class="tutor-send" id="tutor-send" onclick="tutorSend()" title="Enviar">
+        <i class="ti ti-send"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="sec-title"><i class="ti ti-books"></i>Habilidades</div>
+  <div id="grim-skills"></div>
+  <div style="height:10px"></div>
+  <div class="sec-title"><i class="ti ti-history"></i>Registro de batallas</div>
+  <div class="card"><div id="battle-log"></div></div>
+</div>
+
+<!-- STATS -->
+<div id="page-stats" class="page">
+  <div class="stats-kpi-grid" id="stats-kpi"></div>
+  <div class="chart-card">
+    <div class="chart-title"><i class="ti ti-chart-area"></i>XP acumulado por semana</div>
+    <div class="stats-range" id="xp-range">
+      <div class="range-btn active" onclick="setXpRange(4,this)">4 sem</div>
+      <div class="range-btn" onclick="setXpRange(8,this)">8 sem</div>
+      <div class="range-btn" onclick="setXpRange(12,this)">12 sem</div>
+    </div>
+    <div class="chart-wrap"><canvas id="chart-xp"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title"><i class="ti ti-clock-hour-4"></i>Minutos por habilidad</div>
+    <div class="chart-wrap-tall"><canvas id="chart-skills"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title"><i class="ti ti-calendar-week"></i>Actividad por día de la semana</div>
+    <div class="chart-wrap"><canvas id="chart-days"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title"><i class="ti ti-flame"></i>Desglose de habilidades</div>
+    <div id="stats-skill-detail"></div>
+  </div>
+</div>
+
+<!-- TROFEOS -->
+<div id="page-trofeos" class="page">
+  <div class="sec-title"><i class="ti ti-trophy"></i>Sala de trofeos</div>
+  <div class="trophy-grid" id="trophies-grid"></div>
+  <div style="height:14px"></div>
+  <div class="sec-title"><i class="ti ti-calendar"></i>Mi horario semanal</div>
+  <div class="card">
+    <table class="schedule-table">
+      <tr><th>Día</th><th>Horario</th><th>Misión</th></tr>
+      <tr><td>Domingo</td><td class="sched-study">9:00am – 1:00pm</td><td class="sched-study">El Gran Asalto · Claude AI · +300 XP</td></tr>
+      <tr><td>Lunes</td><td class="sched-study">9:00 – 11:30am</td><td class="sched-study">Dominio del Tablero · Power BI · +120 XP</td></tr>
+      <tr><td>Martes</td><td class="sched-rest">Descanso</td><td class="sched-rest">Trabajo + Universidad. Recupera mana.</td></tr>
+      <tr><td>Miércoles</td><td class="sched-study">9:00 – 11:30am</td><td class="sched-study">El Código Serpiente · Python · +120 XP</td></tr>
+      <tr><td>Jueves</td><td class="sched-study">9:00 – 11:30am</td><td class="sched-study">Las Runas SQL · SQL · +100 XP</td></tr>
+      <tr><td>Viernes</td><td class="sched-study">9:00 – 11:30am</td><td class="sched-study">El Grimorio Claude · Repaso · +80 XP</td></tr>
+      <tr><td>Sábado</td><td class="sched-rest">Descanso</td><td class="sched-rest">Jornada larga de trabajo. Recupera mana.</td></tr>
+    </table>
+  </div>
+  <div style="height:10px"></div>
+  <div class="sec-title"><i class="ti ti-settings"></i>Perfil</div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-size:13px;font-weight:600" id="prof-name">—</div>
+        <div style="font-size:11px;color:var(--text2)" id="prof-email">—</div>
+        <div style="font-size:11px;color:var(--text2)" id="prof-class">—</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="resetGame()"><i class="ti ti-refresh"></i> Reiniciar</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- NOTIFICATION TOAST CONTAINER -->
+<div id="notif-toast"></div>
+
+<!-- BOOKMARK MODAL -->
+<div id="bm-modal" class="modal-ov" style="display:none">
+  <div class="modal-box">
+    <div style="font-family:var(--title);font-size:13px;color:var(--gold);margin-bottom:10px">📍 Guardar progreso</div>
+    <div class="flabel">¿En qué video / minuto te quedaste?</div>
+    <textarea id="bm-text" rows="3" placeholder="Ej: Video 'SQL JOINs' min 32:15 — hasta LEFT JOIN explicado"></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn btn-gold" style="flex:1" onclick="saveBM()">Guardar</button>
+      <button class="btn btn-ghost" onclick="closeBM()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEVEL UP -->
+<div id="lvup-ov" class="lvup-ov" style="display:none">
+  <div class="lvup-card">
+    <div style="font-size:44px;margin-bottom:10px">⚡</div>
+    <div style="font-family:var(--display);font-size:12px;color:var(--text2);letter-spacing:.07em;margin-bottom:5px">NIVEL ALCANZADO</div>
+    <div style="font-family:var(--title);font-size:28px;color:var(--gold);font-weight:700" id="lvup-n">2</div>
+    <div style="font-size:13px;color:var(--cyan);margin:5px 0;font-family:var(--title)" id="lvup-t">Aprendiz</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:18px" id="lvup-m"></div>
+    <button class="btn btn-gold" onclick="closeLvUp()">⚔ ¡Reclamar poder!</button>
+  </div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────
+// DATA CONSTANTS
+// ──────────────────────────────────────────────
+const LEVELS=[
+  {n:1,t:'Novato',xp:0},{n:2,t:'Aprendiz',xp:100},{n:3,t:'Iniciado',xp:250},
+  {n:4,t:'Estudiante',xp:450},{n:5,t:'Adepto',xp:700},{n:6,t:'Experto',xp:1050},
+  {n:7,t:'Maestro',xp:1500},{n:8,t:'Gran Maestro',xp:2100},{n:9,t:'Sabio',xp:2900},
+  {n:10,t:'Leyenda',xp:4000}
+];
+const CLASSES={
+  'Mago':{icon:'🧙',color:'#b06cff'},'Guerrero':{icon:'⚔️',color:'#ff4466'},
+  'Arquero':{icon:'🏹',color:'#39ff6a'},'Paladín':{icon:'🛡️',color:'#00e5ff'},
+  'Bardo':{icon:'🎵',color:'#ffb300'},'Nigromante':{icon:'💀',color:'#9090b8'}
+};
+const SKILLS=[
+  {id:'powerbi',name:'Power BI',icon:'ti-chart-bar',color:'#f59e0b',desc:'Visualización y dashboards'},
+  {id:'python',name:'Python',icon:'ti-terminal-2',color:'#b06cff',desc:'Programación y automatización'},
+  {id:'sql',name:'SQL',icon:'ti-database',color:'#00e5ff',desc:'Bases de datos y consultas'},
+  {id:'claude',name:'Claude AI',icon:'ti-brain',color:'#39ff6a',desc:'IA y automatización'}
+];
+// Study days: 0=Sun,1=Mon,3=Wed,4=Thu,5=Fri  |  Rest: 2=Tue,6=Sat
+const STUDY_DAYS=[0,1,3,4,5];
+const REST_DAYS=[2,6];
+
+const MISSIONS=[
+  {id:'lun',day:1,name:'Dominio del Tablero',skill:'powerbi',time:'9:00–11:30am',xp:120,diff:'Raro',dc:'b-rare'},
+  {id:'mie',day:3,name:'El Código Serpiente',skill:'python',time:'9:00–11:30am',xp:120,diff:'Épico',dc:'b-epic'},
+  {id:'jue',day:4,name:'Las Runas SQL',skill:'sql',time:'9:00–11:30am',xp:100,diff:'Raro',dc:'b-rare'},
+  {id:'vie',day:5,name:'El Grimorio Claude',skill:'claude',time:'9:00–11:30am',xp:80,diff:'Común',dc:'b-common'},
+  {id:'dom',day:0,name:'El Gran Asalto',skill:'claude',time:'9:00am–1:00pm',xp:300,diff:'Legendario',dc:'b-legend'},
+];
+
+// FULL LEARNING PATH — 100% gratuito, verificado mayo 2026
+const PATH={
+  powerbi:{
+    phases:[
+      {name:'Básico',tag:'Meses 1–2',hours:'~10h',color:'#f59e0b',steps:[
+        {id:'pb1',title:'Power BI desde Cero — Curso completo (Danila Data)',desc:'Conectar datos, transformar con Power Query, gráficos y primer reporte profesional. El mejor arranque en español. 100% gratis en YouTube.',url:'https://www.youtube.com/watch?v=vufMFnWpINo',time:'~2h · Lunes 1–2'},
+        {id:'pb2',title:'Curso Power BI 2024 — Completo con material descargable',desc:'Instalación, importación de datos desde Excel y CSV, modelado básico y publicación. Incluye archivos de práctica descargables.',url:'https://www.youtube.com/watch?v=SifnlAERSZY',time:'~3h · Lunes 3–4'},
+        {id:'pb3',title:'Curso Completo Power BI — El Tío Tech (Básico → Avanzado)',desc:'Serie gratuita completa del canal El Tío Tech. Desde cero hasta dashboards dinámicos. Descarga de base de datos incluida.',url:'https://eltiotech.com/curso-completo-de-power-bi/',time:'~5h · Lunes 5–7'},
+      ]},
+      {name:'Intermedio',tag:'Meses 2–4',hours:'~20h',color:'#f59e0b',steps:[
+        {id:'pb4',title:'Curso COMPLETO Power BI — Básico & Intermedio + Proyecto real',desc:'El más completo en español con proyecto real, DAX básico y relaciones entre tablas. Más de 5 horas de contenido gratuito en YouTube.',url:'https://www.youtube.com/watch?v=JYAXkTI9yWY',time:'~5h · Lunes 8–13'},
+        {id:'pb5',title:'Playlist Power BI Básico → Avanzado (serie progresiva)',desc:'Serie con ejercicios progresivos verificada y activa. Cubre todos los niveles, DAX intermedio y Power Query a fondo. 100% gratis.',url:'https://www.youtube.com/playlist?list=PL1yslgETgkYEJqew1WR_WeHElNsVGiAQV',time:'~10h · Lunes 14–20'},
+      ]},
+      {name:'Avanzado',tag:'Meses 4–6',hours:'~20h',color:'#f59e0b',steps:[
+        {id:'pb6',title:'Microsoft Learn — Rutas de aprendizaje Power BI (oficial)',desc:'DAX avanzado, Power Query, modelado, métricas, administración. Módulos interactivos gratuitos directamente de Microsoft. Sin registro requerido.',url:'https://learn.microsoft.com/es-es/training/powerplatform/power-bi',time:'A tu ritmo · Lunes 21–28'},
+        {id:'pb7',title:'Guía de estudio PL-300 — Certificación oficial gratuita',desc:'Guía oficial de Microsoft para el examen PL-300 (Power BI Data Analyst). Preparación 100% gratuita con Microsoft Learn. +15–25% salario en LATAM.',url:'https://learn.microsoft.com/es-es/credentials/certifications/resources/study-guides/pl-300',time:'2–3 meses prep · Meta final'},
+      ]}
+    ]
+  },
+  python:{
+    phases:[
+      {name:'Básico',tag:'Meses 1–3',hours:'~12h',color:'#b06cff',steps:[
+        {id:'py1',title:'Python desde Cero — Arranque rápido 1 hora (Fazt)',desc:'Variables, tipos de datos, condicionales, bucles y funciones. Primera sesión de miércoles. Video gratuito en YouTube, sin registro.',url:'https://www.youtube.com/watch?v=WatTqrq8kQQ',time:'1h · Miércoles 1'},
+        {id:'py2',title:'Curso Python desde CERO — MoureDev (10h en YouTube)',desc:'El curso gratuito más recomendado en español. Brais Moure, +15 años de experiencia real. Fundamentos sólidos, disponible íntegro en YouTube sin pago.',url:'https://www.youtube.com/watch?v=Kp4Mvapo5kc',time:'~10h · Miércoles 2–6'},
+      ]},
+      {name:'Intermedio',tag:'Meses 3–5',hours:'~12h',color:'#b06cff',steps:[
+        {id:'py3',title:'Python Intermedio — MoureDev (YouTube, gratuito)',desc:'POO, fechas, lambdas, manejo de ficheros, expresiones regulares y paquetes externos. Disponible gratis en el canal de YouTube de MoureDev.',url:'https://www.youtube.com/@mouredev',time:'~8h · Miércoles 7–11'},
+        {id:'py4',title:'Curso COMPLETO Python y Bases de Datos — Soy Dalto',desc:'Python aplicado a datos: SQLite, pandas básico, estructuras de datos reales. Gratuito en YouTube, del autor del mejor curso SQL en español.',url:'https://www.youtube.com/watch?v=Kp4Mvapo5kc&list=PLDbrnXa6SAzUsLG1gjACBY1JQ2VLIlBSf',time:'~5h · Miércoles 12–14'},
+      ]},
+      {name:'Avanzado',tag:'Meses 5–9',hours:'~44h',color:'#b06cff',steps:[
+        {id:'py5',title:'Hello Python — 100 clases, 44h (MoureDev, playlist YouTube)',desc:'100 clases completas y gratuitas en YouTube: fundamentos, frontend, backend, testing e integración con IA. La ruta más completa en español.',url:'https://www.youtube.com/playlist?list=PLNdFk2_brsRdgQXLIlKBXQDeRf3qvXVU_',time:'44h total · Miércoles 15–35'},
+        {id:'py6',title:'Python para Data Science — freeCodeCamp (pandas, NumPy, matplotlib)',desc:'Curso completo y gratuito: pandas, NumPy y matplotlib con proyectos reales de análisis de datos. Video de 12h directamente en YouTube sin registro.',url:'https://www.youtube.com/watch?v=GPVsHOlRBBI',time:'~12h · Miércoles 36+'},
+      ]}
+    ]
+  },
+  sql:{
+    phases:[
+      {name:'Básico',tag:'Meses 1–2',hours:'~11h',color:'#00e5ff',steps:[
+        {id:'sq1',title:'SQL y Bases de Datos desde Cero — freeCodeCamp Español (7h)',desc:'7h completas, +80 lecciones, +50 comandos. MySQL y PostgreSQL cubiertos. El mejor punto de partida. Video único en YouTube, 100% gratis.',url:'https://www.youtube.com/watch?v=OuJerKzV5T0',time:'7h · Jueves 1–4'},
+        {id:'sq2',title:'Aprende SQL ahora — Hola Mundo (video completo gratuito)',desc:'Curso completo y gratuito en YouTube. Muy didáctico, explicaciones visuales claras. Complemento ideal al de freeCodeCamp.',url:'https://www.youtube.com/watch?v=uUdKAYl-F7g',time:'~4h · Jueves 5–6'},
+      ]},
+      {name:'Intermedio',tag:'Meses 2–4',hours:'~10h',color:'#00e5ff',steps:[
+        {id:'sq3',title:'SQL desde CERO — Soy Dalto (8h, gratuito en YouTube)',desc:'El curso más completo de SQL en español según la comunidad. Lucas Dalto cubre MySQL desde cero hasta JOINs, subconsultas y más. Verificado activo.',url:'https://www.youtube.com/watch?v=DFg1V-rO6Pg',time:'~8h · Jueves 7–12'},
+      ]},
+      {name:'Avanzado',tag:'Meses 4–6',hours:'~12h',color:'#00e5ff',steps:[
+        {id:'sq4',title:'Hello SQL — MoureDev (GitHub + videos gratuitos)',desc:'Repositorio oficial con código y videos: JOINs complejos, subconsultas, CTEs, procedimientos almacenados. MySQL y PostgreSQL. Todo gratis en GitHub.',url:'https://github.com/mouredev/hello-sql',time:'~7h · Jueves 13–18'},
+        {id:'sq5',title:'SQL Avanzado completo — Bases de Datos 8h (Soy Dalto 2025)',desc:'CTEs, funciones de ventana RANK/ROW_NUMBER, consultas recursivas, optimización con índices. El mejor recurso gratuito de SQL avanzado en YouTube.',url:'https://www.youtube.com/watch?v=8N4M994IDt8',time:'~8h · Jueves 19+'},
+      ]}
+    ]
+  },
+  claude:{
+    phases:[
+      {name:'Básico',tag:'Semanas 1–3',hours:'~3h',color:'#39ff6a',steps:[
+        {id:'cl1',title:'Claude 101 — Anthropic Academy (gratuito, certificado)',desc:'Curso oficial de Anthropic. Proyectos, artefactos, skills, conexiones. Certificado al finalizar. Solo necesitas un email, sin suscripción a Claude.',url:'https://anthropic.skilljar.com/claude-101',time:'~1h · Viernes 1 + Domingo 1'},
+        {id:'cl2',title:'AI Fluency: Framework & Foundations — Anthropic (certificado)',desc:'Marco mental para trabajar con IA de forma efectiva, ética y segura. Desarrollado con expertos académicos. Gratis en Anthropic Academy con certificado.',url:'https://anthropic.skilljar.com/ai-fluency-framework-foundations',time:'~2h · Viernes 2–3'},
+      ]},
+      {name:'Intermedio',tag:'Meses 1–2',hours:'~4h',color:'#39ff6a',steps:[
+        {id:'cl3',title:'AI Fluency for Students — Anthropic (certificado)',desc:'IA como herramienta de aprendizaje, planificación de carrera y éxito académico responsable. Diseñado específicamente para estudiantes. 100% gratis.',url:'https://anthropic.skilljar.com/ai-fluency-for-students',time:'~1.5h · Domingo 2–3'},
+        {id:'cl4',title:'Introduction to MCP — Anthropic Academy (certificado)',desc:'Qué es el Model Context Protocol, cómo conectar Claude con tus herramientas y datos externos. El estándar que define los agentes de IA modernos.',url:'https://anthropic.skilljar.com/introduction-to-mcp',time:'~2h · Viernes 4–5'},
+      ]},
+      {name:'Avanzado',tag:'Meses 2–4',hours:'~12h',color:'#39ff6a',steps:[
+        {id:'cl5',title:'Building with the Claude API — Anthropic (84 lecciones, certificado)',desc:'84 lecciones, +8h de video, 10 quizzes. Construye aplicaciones reales con la API de Claude. Requiere conocimientos básicos de programación. Gratis.',url:'https://anthropic.skilljar.com/building-with-the-claude-api',time:'8h+ · Domingo 4–8'},
+        {id:'cl6',title:'Claude Code in Action — Anthropic (certificado oficial)',desc:'Desarrollo de software con IA: arquitectura de agentes, gestión de contexto, comandos personalizados, MCP y GitHub. Certificado oficial de Anthropic.',url:'https://anthropic.skilljar.com/claude-code-in-action',time:'Curso completo · Domingo 9+'},
+      ]}
+    ]
+  }
+};
+
+const TROPHIES=[
+  {id:'first',name:'Primera Sangre',desc:'Primera sesión completada',icon:'ti-sword',check:g=>g.sessions.length>=1},
+  {id:'reg',name:'El Elegido',desc:'Completaste el registro',icon:'ti-user-check',check:()=>true},
+  {id:'streak3',name:'En Llamas',desc:'3 días de racha',icon:'ti-flame',check:g=>streak(g)>=3},
+  {id:'streak7',name:'Imparable',desc:'7 días de racha',icon:'ti-bolt',check:g=>streak(g)>=7},
+  {id:'lv5',name:'Ascendido',desc:'Alcanza el nivel 5',icon:'ti-crown',check:g=>lvl(g).n>=5},
+  {id:'lv10',name:'Leyenda',desc:'Alcanza el nivel 10',icon:'ti-star',check:g=>lvl(g).n>=10},
+  {id:'mins300',name:'Resistencia',desc:'300 minutos estudiados',icon:'ti-clock',check:g=>totalMins(g)>=300},
+  {id:'missions10',name:'Cruzado',desc:'10 misiones cumplidas',icon:'ti-flag',check:g=>g.sessions.filter(s=>s.met).length>=10},
+  {id:'sunday',name:'El Dominante',desc:'Completa el Gran Asalto',icon:'ti-dragon',check:g=>g.sessions.some(s=>s.mid==='dom'&&s.met)},
+];
+
+// ──────────────────────────────────────────────
+// STATE
+// ──────────────────────────────────────────────
+let G=null, chosenClass=null, chosenColor='#f0c040';
+let _bmSkill=null;
+let _int=null,_secs=0,_total=0,_brk=false,_cycles=0,_run=false;
+let _aSkill='',_aGoal='',_aStart=null,_aLen=50,_bLen=10,_aMid='';
+let _calYear=new Date().getFullYear(), _calMonth=new Date().getMonth();
+
+function saveG(){try{localStorage.setItem('sqrpg3',JSON.stringify(G));}catch(e){}}
+function loadG(){try{const d=localStorage.getItem('sqrpg3');if(d){G=JSON.parse(d);return true;}}catch(e){}return false;}
+const todayStr=()=>new Date().toISOString().split('T')[0];
+function lvl(g=G){let l=LEVELS[0];for(const x of LEVELS){if((g||G).xp>=x.xp)l=x;}return l;}
+function nextLvl(g=G){const c=lvl(g);return LEVELS.find(x=>x.n===c.n+1)||c;}
+function totalMins(g=G){return(g||G).sessions.reduce((a,s)=>a+s.mins,0);}
+function streak(g=G){
+  const ss=(g||G).sessions;if(!ss.length)return 0;
+  const dates=[...new Set(ss.map(s=>s.date))].sort().reverse();
+  let r=0,cur=new Date();cur.setHours(0,0,0,0);
+  for(const d of dates){const sd=new Date(d);sd.setHours(0,0,0,0);const diff=Math.round((cur-sd)/86400000);if(diff<=1){r++;cur=sd;}else break;}
+  return r;
+}
+function curStep(skillId){
+  for(const ph of PATH[skillId].phases)
+    for(const st of ph.steps)
+      if(!G.completedSteps.includes(st.id))return st.id;
+  return null;
+}
+
+// ──────────────────────────────────────────────
+// REGISTER
+// ──────────────────────────────────────────────
+function selClass(el,name,icon,color){
+  document.querySelectorAll('.class-opt').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');chosenClass={name,icon,color};
+}
+function selColor(el,c){
+  document.querySelectorAll('.cdot').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');chosenColor=c;
+}
+function register(){
+  const name=document.getElementById('reg-name').value.trim();
+  const email=document.getElementById('reg-email').value.trim();
+  const err=document.getElementById('reg-err');
+  if(!name||!email||!chosenClass){err.style.display='block';return;}
+  err.style.display='none';
+  G={name,email,heroClass:chosenClass.name,accentColor:chosenColor,xp:0,
+    sessions:[],skills:SKILLS.map(s=>({...s,progress:0})),
+    completedSteps:[],bookmarks:{},trophies:['reg'],createdAt:todayStr()};
+  saveG();showApp();startReminderPolling();
+}
+
+// ──────────────────────────────────────────────
+// SHOW APP
+// ──────────────────────────────────────────────
+function showApp(){
+  document.getElementById('register-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  applyAccent();renderBase();checkTrophies();
+}
+function applyAccent(){
+  document.documentElement.style.setProperty('--accent',G.accentColor);
+  document.documentElement.style.setProperty('--gold',G.accentColor);
+}
+
+// ──────────────────────────────────────────────
+// CALENDAR
+// ──────────────────────────────────────────────
+function renderCalendar(){
+  const MONTHS=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  document.getElementById('cal-month-lbl').textContent=`${MONTHS[_calMonth]} ${_calYear}`;
+  const container=document.getElementById('cal-days');
+  container.innerHTML='';
+  const firstDay=new Date(_calYear,_calMonth,1).getDay();
+  const daysInMonth=new Date(_calYear,_calMonth+1,0).getDate();
+  const now=new Date();
+  const todayD=now.getDate(),todayM=now.getMonth(),todayY=now.getFullYear();
+  // Done dates set
+  const doneDates=new Set(G.sessions.filter(s=>s.met).map(s=>s.date));
+  // Empty cells
+  for(let i=0;i<firstDay;i++){const e=document.createElement('div');e.className='cal-day empty';container.appendChild(e);}
+  for(let d=1;d<=daysInMonth;d++){
+    const el=document.createElement('div');
+    const date=new Date(_calYear,_calMonth,d);
+    const dow=date.getDay();
+    const dateStr=`${_calYear}-${String(_calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday=d===todayD&&_calMonth===todayM&&_calYear===todayY;
+    const isDone=doneDates.has(dateStr);
+    const isStudy=STUDY_DAYS.includes(dow);
+    const isRest=REST_DAYS.includes(dow);
+    if(isDone)el.className='cal-day done-day';
+    else if(isStudy)el.className='cal-day study-day';
+    else if(isRest)el.className='cal-day rest-day';
+    else el.className='cal-day work-day';
+    if(isToday)el.classList.add('today-day');
+    el.textContent=d;
+    // dot for mission day
+    if(isStudy&&!isDone){const dot=document.createElement('div');dot.className='cal-dot';dot.style.background='var(--cyan)';el.appendChild(dot);}
+    container.appendChild(el);
+  }
+}
+function calPrev(){_calMonth--;if(_calMonth<0){_calMonth=11;_calYear--;}renderCalendar();}
+function calNext(){_calMonth++;if(_calMonth>11){_calMonth=0;_calYear++;}renderCalendar();}
+
+// ──────────────────────────────────────────────
+// BASE
+// ──────────────────────────────────────────────
+function renderBase(){
+  const cl=CLASSES[G.heroClass]||CLASSES['Mago'];
+  const lv=lvl(),nx=nextLvl();
+  const xpIn=G.xp-lv.xp,xpTo=nx.xp-lv.xp;
+  const pct=xpTo>0?Math.min(100,Math.round((xpIn/xpTo)*100)):100;
+  document.getElementById('h-avatar').innerHTML=`${cl.icon}<div class="lvbadge">${lv.n}</div>`;
+  document.getElementById('h-name').textContent=G.name;
+  document.getElementById('h-class').innerHTML=`<span style="color:${cl.color}">${G.heroClass}</span> · ${lv.t}`;
+  document.getElementById('h-email').textContent=G.email;
+  document.getElementById('h-lvbig').textContent=lv.n;
+  document.getElementById('h-lv-title').textContent=lv.t;
+  document.getElementById('h-xp-lbl').textContent=`${G.xp} / ${nx.xp} XP`;
+  document.getElementById('h-xp-fill').style.width=pct+'%';
+  document.getElementById('g-xp').textContent=G.xp;
+  document.getElementById('g-streak').textContent=streak();
+  document.getElementById('g-done').textContent=G.sessions.filter(s=>s.met).length;
+  document.getElementById('g-mins').textContent=totalMins();
+  renderCalendar();
+  // TODAY MISSION
+  const dow=new Date().getDay();
+  const mission=MISSIONS.find(m=>m.day===dow);
+  const tb=document.getElementById('today-block');
+  if(mission){
+    const sk=SKILLS.find(s=>s.id===mission.skill);
+    const doneToday=G.sessions.some(s=>s.date===todayStr()&&s.mid===mission.id);
+    const cs=curStep(mission.skill);
+    let stepHtml='';
+    if(cs){
+      for(const ph of PATH[mission.skill].phases)
+        for(const st of ph.steps)
+          if(st.id===cs){
+            stepHtml=`<div class="today-hint">
+              <div class="th-lbl"><i class="ti ti-map-pin" style="font-size:11px"></i> Continúas aquí hoy</div>
+              <div class="th-row"><div class="th-dot" style="background:${sk.color}"></div>
+              <div class="th-text"><strong>${st.title}</strong><br>
+              <a href="${st.url}" target="_blank" style="color:var(--cyan);font-size:11px">${st.url.replace('https://','').substring(0,44)}… ↗</a><br>
+              <span style="font-size:10px;color:var(--text3)">${st.time}</span></div></div>
+              ${G.bookmarks[mission.skill]?`<div class="th-row"><div class="th-dot" style="background:var(--gold)"></div><div class="th-text" style="color:var(--gold)">📍 Quedaste en: ${G.bookmarks[mission.skill]}</div></div>`:''}
+            </div>`;
+          }
+    }
+    tb.innerHTML=`<div class="sec-title"><i class="ti ti-crosshair"></i>Misión de hoy</div>
+    <div class="mcard ${doneToday?'done':'today'}">
+      <div class="mhead">
+        <div class="micon" style="background:${sk.color}22;color:${sk.color}"><i class="ti ${sk.icon}"></i></div>
+        <div style="flex:1">
+          <div class="mtitle">${mission.name}</div>
+          <div class="msub">${sk.name} · ${mission.time}</div>
+        </div>
+        <div class="mright">
+          <div class="mxp">+${mission.xp} XP</div>
+          <span class="badge ${mission.dc}" style="display:block;margin-top:3px">${mission.diff}</span>
+        </div>
+      </div>
+      ${stepHtml}
+      ${doneToday?'<span class="badge b-done"><i class="ti ti-check" style="font-size:10px"></i> Completada hoy</span>':
+      `<div style="display:flex;gap:7px;margin-top:8px">
+        <button class="btn btn-cyan" style="flex:1;font-size:11px" onclick="goto('arena')"><i class="ti ti-sword"></i> ¡A la arena!</button>
+        <button class="btn btn-ghost" style="font-size:11px" onclick="goto('ruta')"><i class="ti ti-map"></i> Ver ruta</button>
+      </div>`}
+    </div>`;
+  } else {
+    const isRest=REST_DAYS.includes(dow);
+    tb.innerHTML=`<div class="card" style="text-align:center;padding:14px;color:var(--text2)">
+      <i class="ti ti-moon" style="font-size:22px;display:block;margin-bottom:5px;color:var(--purple)"></i>
+      ${isRest?'Hoy es día de descanso, héroe.<br><span style="font-size:11px">Recupera mana para la próxima batalla.</span>':'Hoy no hay misión programada.'}
+    </div>`;
+  }
+  // SKILLS
+  document.getElementById('skills-bars').innerHTML=G.skills.map(s=>`
+    <div class="skill-wrap">
+      <div class="skill-head">
+        <div class="skill-name" style="color:${s.color}"><i class="ti ${s.icon}" style="font-size:13px"></i>${s.name}</div>
+        <div style="font-size:10px;color:var(--text2)">Nv.${Math.floor(s.progress/10)} · ${s.progress}%</div>
+      </div>
+      <div class="skill-track"><div class="skill-fill" style="width:${s.progress}%;background:${s.color}"></div></div>
+    </div>`).join('');
+  // REWARD
+  if(G.pendingReward){
+    document.getElementById('reward-wrap').innerHTML=`<div class="card" style="border-color:var(--gold);text-align:center;margin-bottom:10px">
+      <div style="font-size:36px;margin-bottom:6px">⚡</div>
+      <div style="font-family:var(--title);font-size:16px;color:var(--gold)">¡Nivel ${G.pendingReward.n}!</div>
+      <div style="font-size:12px;color:var(--cyan);margin:4px 0">${G.pendingReward.t}</div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:12px">${G.pendingReward.msg}</div>
+      <button class="btn btn-gold btn-sm" onclick="dismissReward()">⚔ Reclamar poder</button>
+    </div>`;
+  } else document.getElementById('reward-wrap').innerHTML='';
+}
+function dismissReward(){G.pendingReward=null;saveG();renderBase();}
+
+// ──────────────────────────────────────────────
+// RUTA
+// ──────────────────────────────────────────────
+let rutaTab='powerbi';
+function renderRuta(){
+  document.getElementById('ruta-tabs').innerHTML=SKILLS.map(s=>`
+    <button class="tab-btn ${rutaTab===s.id?'active':''}" onclick="switchTab('${s.id}')"
+      style="${rutaTab===s.id?`color:${s.color}`:''}"><i class="ti ${s.icon}" style="font-size:13px"></i> ${s.name}</button>`).join('');
+  const sk=SKILLS.find(s=>s.id===rutaTab);
+  const cs=curStep(rutaTab);
+  const bm=G.bookmarks[rutaTab];
+  let html='';
+  PATH[rutaTab].phases.forEach(ph=>{
+    html+=`<div class="card" style="margin-bottom:10px">
+      <div class="lp-phase-hdr">
+        <span class="badge" style="background:${sk.color}22;color:${sk.color};font-family:var(--title)">${ph.name}</span>
+        <span style="font-size:10px;color:var(--text2)">${ph.tag}</span>
+        <span style="font-size:10px;color:var(--text3)">${ph.hours}</span>
+      </div>`;
+    ph.steps.forEach((st,i)=>{
+      const done=G.completedSteps.includes(st.id);
+      const isCur=st.id===cs;
+      const cls=done?'done':isCur?'cur':'locked';
+      const nc=done?'var(--green)':isCur?sk.color:'var(--text4)';
+      html+=`<div class="lp-step ${cls}" id="step-${st.id}">
+        <div style="display:flex;gap:9px;align-items:flex-start">
+          <div class="lp-num" style="background:${nc}22;color:${nc};border:1px solid ${nc}44">${done?'✓':i+1}</div>
+          <div style="flex:1">
+            <div class="lp-title">${st.title}</div>
+            <div style="font-size:11px;color:var(--text2);line-height:1.5;margin-top:2px">${st.desc}</div>
+            <a class="lp-link" href="${st.url}" target="_blank"><i class="ti ti-external-link" style="font-size:11px"></i> Ir al recurso</a>
+            <div class="lp-time"><i class="ti ti-clock" style="font-size:10px"></i> ${st.time}</div>
+            ${isCur&&bm?`<div class="lp-bm"><div class="lp-bm-lbl"><i class="ti ti-map-pin" style="font-size:10px"></i> Marcador guardado</div><div class="lp-bm-txt">${bm}</div></div>`:''}
+            ${isCur?`<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+              <button class="btn btn-cyan btn-sm" onclick="markDone('${st.id}','${rutaTab}')"><i class="ti ti-check"></i> Marcar completado</button>
+              <button class="btn btn-ghost btn-sm" onclick="openBM('${rutaTab}')"><i class="ti ti-bookmark"></i> Guardar progreso</button>
+            </div>`:''}
+            ${done?`<span class="badge b-done" style="margin-top:5px"><i class="ti ti-check" style="font-size:10px"></i> Completado</span>`:''}
+          </div>
+        </div>
+      </div>`;
+    });
+    html+='</div>';
+  });
+  document.getElementById('ruta-content').innerHTML=html;
+}
+function switchTab(id){rutaTab=id;renderRuta();}
+function markDone(stepId,skillId){
+  if(!G.completedSteps.includes(stepId)){
+    G.completedSteps.push(stepId);
+    const sk=G.skills.find(s=>s.id===skillId);
+    if(sk)sk.progress=Math.min(100,sk.progress+8);
+    const prevN=lvl().n;G.xp+=20;
+    const newL=lvl();if(newL.n>prevN)showLvUp(newL);
+    checkTrophies();saveG();
+  }
+  renderRuta();
+}
+function openBM(skillId){_bmSkill=skillId;document.getElementById('bm-text').value=G.bookmarks[skillId]||'';document.getElementById('bm-modal').style.display='flex';}
+function saveBM(){if(_bmSkill){G.bookmarks[_bmSkill]=document.getElementById('bm-text').value.trim();saveG();}closeBM();renderRuta();}
+function closeBM(){document.getElementById('bm-modal').style.display='none';}
+
+// ──────────────────────────────────────────────
+// ARENA
+// ──────────────────────────────────────────────
+function renderArenaSetup(){
+  const sel=document.getElementById('ar-mission');
+  sel.innerHTML=MISSIONS.map(m=>{
+    const sk=SKILLS.find(s=>s.id===m.skill);
+    return`<option value="${m.id}">${m.name} — ${sk.name}</option>`;
+  }).join('');
+  const dow=new Date().getDay();
+  const m=MISSIONS.find(x=>x.day===dow);
+  if(m)sel.value=m.id;
+}
+function startArena(){
+  const mid=document.getElementById('ar-mission').value;
+  const mis=MISSIONS.find(m=>m.id===mid);
+  _aMid=mid;_aSkill=mis?mis.skill:'powerbi';
+  _aGoal=document.getElementById('ar-goal').value||'Sin objetivo definido';
+  _aLen=parseInt(document.getElementById('ar-mode').value);
+  _bLen=_aLen===50?10:5;
+  _brk=false;_cycles=0;_run=true;_warningShown=false;
+  _aStart=new Date();_secs=_aLen*60;_total=_aLen*60;
+  document.getElementById('arena-setup').style.display='none';
+  document.getElementById('arena-battle').style.display='block';
+  document.getElementById('ar-goal-show').textContent=_aGoal;
+  updArena();renderCycles();
+  _int=setInterval(tickArena,1000);
+}
+function tickArena(){
+  if(!_run)return;_secs--;updArena();
+  checkArenaWarning();
+  if(_secs<=0){
+    if(!_brk){_cycles++;_brk=true;_secs=_bLen*60;_total=_bLen*60;resetWarningFlag();}
+    else{_brk=false;_secs=_aLen*60;_total=_aLen*60;}
+    renderCycles();
+  }
+}
+function updArena(){
+  const m=Math.floor(_secs/60),s=_secs%60;
+  const t=document.getElementById('ar-timer');
+  t.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const c=_brk?'var(--purple)':(_run?'var(--cyan)':'var(--text)');
+  t.style.color=c;
+  document.getElementById('ar-phase').textContent=_brk?'RECUPERANDO MANA':'EN BATALLA';
+  document.getElementById('ar-phase').style.color=_brk?'var(--purple)':'var(--cyan)';
+  document.getElementById('ar-prog').style.width=Math.round((_secs/_total)*100)+'%';
+  document.getElementById('ar-prog').style.background=_brk?'var(--purple)':'var(--cyan)';
+}
+function renderCycles(){
+  document.getElementById('ar-cycles').innerHTML=Array(4).fill(0).map((_,i)=>`<div class="cgem${i<_cycles?' done':''}"></div>`).join('');
+}
+function toggleArena(){
+  _run=!_run;
+  document.getElementById('btn-pause').innerHTML=_run?'<i class="ti ti-player-pause"></i> Pausar':'<i class="ti ti-player-play"></i> Continuar';
+}
+function skipPhase(){
+  _brk=!_brk;if(!_brk)_cycles++;
+  _secs=_brk?_bLen*60:_aLen*60;_total=_secs;
+  renderCycles();updArena();
+}
+function endArena(){
+  clearInterval(_int);
+  const mins=_aStart?Math.round((new Date()-_aStart)/60000):0;
+  window._amins=mins;
+  document.getElementById('arena-battle').style.display='none';
+  document.getElementById('arena-victory').style.display='block';
+  const sk=SKILLS.find(s=>s.id===_aSkill);
+  document.getElementById('vic-sum').textContent=`${mins} min · ${_cycles} ciclos · ${sk?sk.name:_aSkill}`;
+  document.getElementById('vic-goal').textContent=_aGoal;
+}
+function claimVictory(met){
+  const mins=window._amins||0;
+  const mis=MISSIONS.find(m=>m.id===_aMid);
+  const xp=met?(mis?mis.xp:80):Math.round((mis?mis.xp:80)*.5);
+  const prevN=lvl().n;G.xp+=xp;
+  G.sessions.push({date:todayStr(),skill:_aSkill,mid:_aMid,goal:_aGoal,mins,met,xp,cycles:_cycles});
+  const sk=G.skills.find(s=>s.id===_aSkill);
+  if(sk&&met)sk.progress=Math.min(100,sk.progress+Math.round(mins/8));
+  checkTrophies();
+  const newL=lvl();if(newL.n>prevN)showLvUp(newL);
+  saveG();
+  document.getElementById('arena-victory').style.display='none';
+  document.getElementById('arena-setup').style.display='block';
+  goto('base');
+}
+function arenaHint(){
+  const sk=SKILLS.find(s=>s.id===_aSkill)||SKILLS[0];
+  alert(`💡 Consejo para ${sk.name}:\n\nDefine exactamente qué lección terminarás hoy antes de abrir el video.\nPon el teléfono en otra habitación.\nCierra todas las pestañas que no sean el curso.\n\n"La concentración no es fuerza de voluntad — es eliminar distracciones antes de empezar."`);
+}
+
+// ──────────────────────────────────────────────
+// TUTOR AI
+// ──────────────────────────────────────────────
+const TUTOR_SKILL_CONTEXT={
+  powerbi:{
+    name:'Power BI',color:'#f59e0b',icon:'ti-chart-bar',
+    persona:'Eres Arcanis, tutor experto en Power BI y análisis de datos. Respondes en español, de forma clara y práctica. Das ejemplos concretos con DAX, Power Query, y modelado de datos. Cuando sea útil incluyes fragmentos de código DAX en bloques ```dax. Eres alentador pero preciso.',
+    chips:['¿Qué es DAX?','¿Cómo hago un CALCULATE?','Diferencia entre medida y columna calculada','¿Qué es Power Query?','Relaciones en el modelo de datos','¿Cómo publico un reporte?']
+  },
+  python:{
+    name:'Python',color:'#b06cff',icon:'ti-terminal-2',
+    persona:'Eres Arcanis, tutor experto en Python. Respondes en español, con ejemplos de código limpios en bloques ```python. Explicas desde lógica básica hasta programación orientada a objetos. Eres motivador y usas analogías para hacer conceptos difíciles más simples.',
+    chips:['¿Qué es una lista vs tupla?','¿Cómo funciona un for loop?','¿Qué son las funciones lambda?','Manejo de excepciones try/except','¿Qué son las clases en Python?','pandas: ¿cómo filtro un DataFrame?']
+  },
+  sql:{
+    name:'SQL',color:'#00e5ff',icon:'ti-database',
+    persona:'Eres Arcanis, tutor experto en SQL y bases de datos relacionales. Respondes en español con ejemplos en bloques ```sql. Cubres MySQL, PostgreSQL y conceptos generales. Explicas JOINs, subconsultas, CTEs y funciones de ventana con ejemplos reales.',
+    chips:['¿Diferencia entre INNER y LEFT JOIN?','¿Qué es un CTE?','¿Cómo funciona GROUP BY?','RANK() vs ROW_NUMBER()','¿Cuándo usar subconsulta vs JOIN?','¿Qué es un índice?']
+  },
+  claude:{
+    name:'Claude AI',color:'#39ff6a',icon:'ti-brain',
+    persona:'Eres Arcanis, tutor experto en Claude AI, prompt engineering e inteligencia artificial. Respondes en español. Explicas cómo escribir mejores prompts, usar la API de Anthropic, crear artefactos, y aplicar IA en flujos de trabajo reales. Das ejemplos prácticos de prompts.',
+    chips:['¿Cómo escribo un buen prompt?','¿Qué son los artefactos de Claude?','¿Cómo uso la API de Claude?','¿Qué es prompt chaining?','Técnicas de few-shot prompting','¿Qué es un sistema de instrucciones?']
+  }
+};
+
+let _tutorSkill='powerbi';
+let _tutorHistory={}; // {skill: [{role,content}]}
+let _tutorTyping=false;
+let _tutorXpGained=0;
+
+function initTutor(){
+  // Init history per skill
+  Object.keys(TUTOR_SKILL_CONTEXT).forEach(k=>{
+    if(!_tutorHistory[k])_tutorHistory[k]=[];
+  });
+  // Use current mission skill as default tab
+  const dow=new Date().getDay();
+  const m=MISSIONS.find(x=>x.day===dow);
+  if(m)_tutorSkill=m.skill;
+  renderTutorTabs();
+  renderTutorMsgs();
+  renderTutorChips();
+}
+
+function renderTutorTabs(){
+  document.getElementById('tutor-tabs').innerHTML=SKILLS.map(s=>`
+    <div class="tutor-tab${_tutorSkill===s.id?' active':''}" style="${_tutorSkill===s.id?`color:${s.color};border-color:${s.color}`:''}"
+      onclick="switchTutorSkill('${s.id}')">
+      <i class="ti ${s.icon}" style="font-size:11px;margin-right:3px"></i>${s.name}
+    </div>`).join('');
+}
+
+function switchTutorSkill(skillId){
+  _tutorSkill=skillId;
+  renderTutorTabs();
+  renderTutorMsgs();
+  renderTutorChips();
+  document.getElementById('tutor-input').focus();
+}
+
+function renderTutorMsgs(){
+  const ctx=TUTOR_SKILL_CONTEXT[_tutorSkill];
+  const hist=_tutorHistory[_tutorSkill];
+  const container=document.getElementById('tutor-msgs');
+  if(!hist.length){
+    container.innerHTML=`
+      <div style="display:flex;gap:8px;align-items:flex-start">
+        <div class="msg-ava ai"><i class="ti ti-brain" style="font-size:12px"></i></div>
+        <div class="msg-bubble ai">
+          Hola, soy <strong>Arcanis</strong>, tu tutor de <span style="color:${ctx.color}">${ctx.name}</span>.<br>
+          Estoy aquí para resolver tus dudas mientras estudias. Puedo explicar conceptos, revisar código, y ayudarte a entender cualquier parte de la ruta.<br>
+          <span style="font-size:11px;color:var(--text2);margin-top:4px;display:block">¿Qué quieres aprender hoy?</span>
+        </div>
+      </div>`;
+    container.scrollTop=container.scrollHeight;
+    return;
+  }
+  container.innerHTML=hist.map(msg=>{
+    const isAI=msg.role==='assistant';
+    return`<div class="msg-row${isAI?'':' user'}">
+      <div class="msg-ava ${isAI?'ai':'user'}">
+        ${isAI?'<i class="ti ti-brain" style="font-size:12px"></i>':'<i class="ti ti-user" style="font-size:12px"></i>'}
+      </div>
+      <div class="msg-bubble ${isAI?'ai':'user'}">${isAI?formatAIMsg(msg.content):escHtml(msg.content)}</div>
+    </div>`;
+  }).join('');
+  container.scrollTop=container.scrollHeight;
+}
+
+function renderTutorChips(){
+  const chips=TUTOR_SKILL_CONTEXT[_tutorSkill].chips;
+  document.getElementById('tutor-chips').innerHTML=chips.map(c=>`
+    <div class="chip" onclick="tutorChip('${escAttr(c)}')">${c}</div>`).join('');
+}
+
+function tutorChip(text){
+  document.getElementById('tutor-input').value=text;
+  tutorSend();
+}
+
+function tutorKeydown(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();tutorSend();}
+}
+
+async function tutorSend(){
+  if(_tutorTyping)return;
+  const input=document.getElementById('tutor-input');
+  const text=input.value.trim();
+  if(!text)return;
+  input.value='';
+  input.style.height='36px';
+
+  // Add user message
+  _tutorHistory[_tutorSkill].push({role:'user',content:text});
+  renderTutorMsgs();
+  setTutorTyping(true);
+
+  try{
+    const ctx=TUTOR_SKILL_CONTEXT[_tutorSkill];
+    // Build skill context from user's actual progress
+    const sk=G.skills.find(s=>s.id===_tutorSkill);
+    const cs=curStep(_tutorSkill);
+    let stepInfo='';
+    if(cs){
+      for(const ph of PATH[_tutorSkill].phases)
+        for(const st of ph.steps)
+          if(st.id===cs){stepInfo=`El usuario está actualmente en el paso: "${st.title}". ${st.desc}`;break;}
+    }
+    const systemPrompt=`${ctx.persona}
+
+Contexto del estudiante:
+- Nombre: ${G.name}, Clase RPG: ${G.heroClass}
+- Habilidad ${ctx.name}: ${sk?sk.progress:0}% de progreso (Nivel ${sk?Math.floor(sk.progress/10):0})
+- ${stepInfo||'Sin paso activo aún.'}
+- Sesiones completadas: ${G.sessions.filter(s=>s.skill===_tutorSkill).length}
+
+Responde de forma concisa (máximo 180 palabras), directa y práctica. Usa markdown básico: **negrita**, \`código inline\`, bloques de código con \`\`\`lenguaje. No uses listas con • sino con -. Termina siempre con una pregunta corta de seguimiento para mantener el diálogo.`;
+
+    const messages=_tutorHistory[_tutorSkill].map(m=>({role:m.role,content:m.content}));
+
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:systemPrompt,
+        messages
+      })
+    });
+    const data=await res.json();
+    const reply=data.content?.[0]?.text||'No pude generar una respuesta. Intenta de nuevo.';
+    _tutorHistory[_tutorSkill].push({role:'assistant',content:reply});
+
+    // Award XP for asking questions (max 3 per session)
+    const sessionAsks=_tutorHistory[_tutorSkill].filter(m=>m.role==='user').length;
+    if(sessionAsks<=3){
+      const xpGain=5;G.xp+=xpGain;_tutorXpGained+=xpGain;
+      checkTrophies();saveG();
+      const pill=document.getElementById('tutor-xp-earned');
+      pill.style.display='flex';
+      pill.innerHTML=`<span class="xp-pill"><i class="ti ti-bolt" style="font-size:10px"></i>+${_tutorXpGained} XP</span>`;
+    }
+  }catch(err){
+    _tutorHistory[_tutorSkill].push({role:'assistant',content:'⚠ Error al conectar con el servidor. Verifica tu conexión e intenta de nuevo.'});
+  }
+  setTutorTyping(false);
+  renderTutorMsgs();
+}
+
+function setTutorTyping(on){
+  _tutorTyping=on;
+  const el=document.getElementById('tutor-typing');
+  const btn=document.getElementById('tutor-send');
+  el.style.display=on?'flex':'none';
+  btn.disabled=on;
+  if(on){
+    const c=document.getElementById('tutor-msgs');
+    c.scrollTop=c.scrollHeight;
+  }
+}
+
+function formatAIMsg(text){
+  // Convert markdown-ish to HTML safely
+  let h=escHtml(text);
+  // Code blocks first
+  h=h.replace(/```(\w+)?\n?([\s\S]*?)```/g,(_,lang,code)=>`<pre><code>${code.trim()}</code></pre>`);
+  // Inline code
+  h=h.replace(/`([^`]+)`/g,'<code>$1</code>');
+  // Bold
+  h=h.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  // Line breaks
+  h=h.replace(/\n/g,'<br>');
+  return h;
+}
+function escHtml(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function escAttr(t){return t.replace(/'/g,'&#39;');}
+
+// ──────────────────────────────────────────────
+// GRIMORIO
+// ──────────────────────────────────────────────
+function renderGrimorio(){
+  initTutor();
+  document.getElementById('grim-skills').innerHTML=G.skills.map((s,i)=>`
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:7px">
+        <div style="width:34px;height:34px;border-radius:7px;background:${s.color}22;color:${s.color};display:flex;align-items:center;justify-content:center;font-size:17px"><i class="ti ${s.icon}"></i></div>
+        <div style="flex:1">
+          <div style="font-family:var(--title);font-size:11px;color:${s.color}">${s.name}</div>
+          <div style="font-size:10px;color:var(--text2)">${s.desc} · Nivel ${Math.floor(s.progress/10)}</div>
+        </div>
+        <span style="font-size:14px;font-weight:700;color:var(--gold);font-family:var(--title)">${s.progress}%</span>
+      </div>
+      <div class="skill-track" style="margin-bottom:7px"><div class="skill-fill" style="width:${s.progress}%;background:${s.color}"></div></div>
+      <input type="range" min="0" max="100" value="${s.progress}" step="5" oninput="updSkill(${i},this.value)" />
+    </div>`).join('');
+  const bl=document.getElementById('battle-log');
+  if(!G.sessions.length){bl.innerHTML='<div class="empty"><i class="ti ti-scroll"></i>El grimorio está vacío. ¡Ve a batallar!</div>';return;}
+  bl.innerHTML=[...G.sessions].reverse().slice(0,12).map(s=>`
+    <div class="log-item">
+      <div>
+        <div style="font-size:12px;font-weight:600">${SKILLS.find(x=>x.id===s.skill)?.name||s.skill}</div>
+        <div style="font-size:10px;color:var(--text2)">${s.date} · ${s.mins} min · ${s.cycles||0} ciclos</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:1px">${s.goal}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:12px;font-weight:700;color:var(--gold)">+${s.xp} XP</div>
+        <span class="badge ${s.met?'b-done':'b-gray'}">${s.met?'Cumplida':'Parcial'}</span>
+      </div>
+    </div>`).join('');
+}
+function updSkill(i,v){G.skills[i].progress=parseInt(v);saveG();}
+
+// ──────────────────────────────────────────────
+// TROPHIES
+// ──────────────────────────────────────────────
+function checkTrophies(){
+  TROPHIES.forEach(t=>{
+    if(G.trophies.includes(t.id))return;
+    if(t.check(G)){G.trophies.push(t.id);}
+  });saveG();
+}
+function renderTrophies(){
+  document.getElementById('trophies-grid').innerHTML=TROPHIES.map(t=>{
+    const has=G.trophies.includes(t.id);
+    return`<div class="trophy ${has?'unlocked':'locked-t'}">
+      <i class="ti ${t.icon}" style="font-size:24px;color:${has?'var(--gold)':'var(--text4)'};display:block;margin-bottom:5px"></i>
+      <div style="font-family:var(--title);font-size:10px;font-weight:600;color:var(--text)">${t.name}</div>
+      <div style="font-size:9px;color:var(--text2);margin-top:2px">${t.desc}</div>
+      ${has?'<span class="badge b-done" style="margin-top:5px;font-size:9px">Desbloqueado</span>':''}
+    </div>`;
+  }).join('');
+  document.getElementById('prof-name').textContent=G.name;
+  document.getElementById('prof-email').textContent=G.email;
+  document.getElementById('prof-class').textContent=`${G.heroClass} · ${lvl().t}`;
+}
+
+// ──────────────────────────────────────────────
+// LEVEL UP
+// ──────────────────────────────────────────────
+const LVMSGS=['¡Tu poder ha aumentado!','¡Los antiguos te reconocen!','¡Dominas el conocimiento!','¡Tu leyenda crece!','¡Nadie puede detenerte!'];
+function showLvUp(lv){
+  document.getElementById('lvup-n').textContent=lv.n;
+  document.getElementById('lvup-t').textContent=lv.t;
+  document.getElementById('lvup-m').textContent=LVMSGS[Math.min(lv.n-2,LVMSGS.length-1)];
+  document.getElementById('lvup-ov').style.display='flex';
+}
+function closeLvUp(){document.getElementById('lvup-ov').style.display='none';renderBase();}
+function resetGame(){if(!confirm('¿Reiniciar todo tu progreso?'))return;localStorage.removeItem('sqrpg3');location.reload();}
+
+// ──────────────────────────────────────────────
+// PWA — SERVICE WORKER + INSTALL + NOTIFICATIONS
+// ──────────────────────────────────────────────
+
+// ── SERVICE WORKER (inline blob) ──
+const SW_CODE=`
+const CACHE='sqrpg-v1';
+const ASSETS=['/'];
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil(clients.claim());
+});
+self.addEventListener('fetch',e=>{
+  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>caches.match('/'))));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  e.waitUntil(clients.matchAll({type:'window'}).then(list=>{
+    if(list.length>0)return list[0].focus();
+    return clients.openWindow('./');
+  }));
+});
+// Scheduled alarm via postMessage
+self.addEventListener('message',e=>{
+  if(e.data&&e.data.type==='SCHEDULE_NOTIF'){
+    const {delay,title,body,tag}=e.data;
+    setTimeout(()=>{
+      self.registration.showNotification(title,{
+        body,tag,icon:'./icon-192.png',badge:'./icon-192.png',
+        vibrate:[200,100,200],
+        data:{url:'./'},
+        actions:[{action:'open',title:'Ir a la Arena ⚔'}]
+      });
+    },delay);
+  }
+});
+`;
+
+let _swReg=null;
+let _deferredInstall=null;
+let _notifGranted=false;
+
+// Register SW from blob
+async function registerSW(){
+  if(!('serviceWorker' in navigator))return;
+  try{
+    const blob=new Blob([SW_CODE],{type:'application/javascript'});
+    const url=URL.createObjectURL(blob);
+    _swReg=await navigator.serviceWorker.register(url,{scope:'./'});
+    console.log('[SW] registered');
+    // Check notif permission
+    if('Notification' in window){
+      if(Notification.permission==='granted'){_notifGranted=true;}
+      else if(Notification.permission==='default'){showNotifPermBar();}
+    }
+  }catch(err){console.warn('[SW] error',err);}
+}
+
+// ── PWA INSTALL ──
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  _deferredInstall=e;
+  // Show install banner only if not already installed
+  if(window.matchMedia('(display-mode: standalone)').matches)return;
+  document.getElementById('install-banner').style.display='block';
+});
+window.addEventListener('appinstalled',()=>{
+  document.getElementById('install-banner').style.display='none';
+  _deferredInstall=null;
+  showToast('¡App instalada!','Study Quest está en tu pantalla de inicio.','gold',5000);
+});
+
+async function installPWA(){
+  if(!_deferredInstall)return;
+  _deferredInstall.prompt();
+  const{outcome}=await _deferredInstall.userChoice;
+  if(outcome==='accepted'){document.getElementById('install-banner').style.display='none';}
+  _deferredInstall=null;
+}
+function dismissInstall(){
+  document.getElementById('install-banner').style.display='none';
+}
+
+// ── NOTIFICATION PERMISSION ──
+function showNotifPermBar(){
+  const bar=document.getElementById('notif-perm-bar');
+  if(bar)bar.style.display='flex';
+}
+async function requestNotifPerm(){
+  if(!('Notification' in window))return;
+  const perm=await Notification.requestPermission();
+  const bar=document.getElementById('notif-perm-bar');
+  if(perm==='granted'){
+    _notifGranted=true;
+    if(bar)bar.style.display='none';
+    showToast('¡Notificaciones activadas!','Recibirás avisos 10 min antes de cada misión.','gold',5000);
+    scheduleAllMissionNotifs();
+  } else {
+    if(bar)bar.style.display='none';
+    showToast('Notificaciones bloqueadas','Puedes activarlas desde Ajustes > Apps > Chrome > Notificaciones.','warn',8000);
+  }
+}
+
+// ── SEND NATIVE NOTIFICATION (via SW if available, fallback direct) ──
+async function sendNativeNotif(title,body,tag='sqrpg'){
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  try{
+    if(_swReg&&_swReg.active){
+      _swReg.active.postMessage({type:'SCHEDULE_NOTIF',delay:0,title,body,tag});
+    } else {
+      new Notification(title,{body,tag,icon:'./icon-192.png',vibrate:[200,100,200]});
+    }
+  }catch(e){
+    try{new Notification(title,{body,tag});}catch(e2){}
+  }
+}
+
+// ── SCHEDULE MISSION NOTIFICATIONS via SW (fires even with screen off) ──
+function scheduleAllMissionNotifs(){
+  if(!_swReg||!_swReg.active||!_notifGranted)return;
+  const now=new Date();
+  const dow=now.getDay();
+  const mt=MISSION_TIMES[dow];
+  if(!mt)return;
+  const mission=MISSIONS.find(m=>m.day===dow);
+  if(mission&&G&&G.sessions.some(s=>s.date===todayStr()&&s.mid===mission.id))return;
+  const missionStart=new Date(now);
+  missionStart.setHours(mt.h,mt.m,0,0);
+  const msUntil10min=missionStart.getTime()-10*60*1000-now.getTime();
+  if(msUntil10min>0&&msUntil10min<8*60*60*1000){// only if within 8h
+    _swReg.active.postMessage({
+      type:'SCHEDULE_NOTIF',
+      delay:msUntil10min,
+      title:'⚔ ¡Study Quest — Misión en 10 min!',
+      body:mt.label+' · Prepara tu espacio de batalla.',
+      tag:'sq-premission'
+    });
+    console.log(`[NOTIF] Scheduled ${Math.round(msUntil10min/60000)} min from now`);
+  }
+}
+
+// ── MISSION START TIMES ──
+const MISSION_TIMES={
+  0:{h:9,m:0,label:'El Gran Asalto · 9:00am'},
+  1:{h:9,m:0,label:'Dominio del Tablero · 9:00am'},
+  3:{h:9,m:0,label:'El Código Serpiente · 9:00am'},
+  4:{h:9,m:0,label:'Las Runas SQL · 9:00am'},
+  5:{h:9,m:0,label:'El Grimorio Claude · 9:00am'}
+};
+
+let _reminderShown=false;
+let _reminderInterval=null;
+let _reminderSecsLeft=0;
+let _warningShown=false;
+
+// Web Audio alert sounds (fallback in-app)
+function playAlert(type='reminder'){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    const notes=type==='reminder'?[523,659,784,1047]:[880,659,523];
+    notes.forEach((freq,i)=>{
+      const osc=ctx.createOscillator();const gain=ctx.createGain();
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.type='sine';osc.frequency.value=freq;
+      gain.gain.setValueAtTime(0,ctx.currentTime+i*0.18);
+      gain.gain.linearRampToValueAtTime(0.22,ctx.currentTime+i*0.18+0.06);
+      gain.gain.linearRampToValueAtTime(0,ctx.currentTime+i*0.18+0.22);
+      osc.start(ctx.currentTime+i*0.18);osc.stop(ctx.currentTime+i*0.18+0.25);
+    });
+  }catch(e){}
+}
+function playWarningAlert(){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    [0,0.28,0.56].forEach(offset=>{
+      const osc=ctx.createOscillator();const gain=ctx.createGain();
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.type='square';osc.frequency.value=440;
+      gain.gain.setValueAtTime(0,ctx.currentTime+offset);
+      gain.gain.linearRampToValueAtTime(0.15,ctx.currentTime+offset+0.04);
+      gain.gain.linearRampToValueAtTime(0,ctx.currentTime+offset+0.18);
+      osc.start(ctx.currentTime+offset);osc.stop(ctx.currentTime+offset+0.2);
+    });
+  }catch(e){}
+}
+
+// Show in-app toast notification
+function showToast(title,body,type='gold',duration=6000){
+  const container=document.getElementById('notif-toast');
+  const card=document.createElement('div');
+  card.className=`notif-card${type==='warn'?' warn':type==='danger'?' danger':''}`;
+  const iconColor=type==='danger'?'var(--red)':type==='warn'?'var(--amber)':'var(--gold)';
+  const iconBg=type==='danger'?'#2a0010':type==='warn'?'#2a1800':'#2a1800';
+  const iconName=type==='danger'?'ti-alert-triangle':type==='warn'?'ti-bell-ringing':'ti-sword';
+  card.innerHTML=`
+    <div class="notif-icon" style="background:${iconBg};color:${iconColor}"><i class="ti ${iconName}"></i></div>
+    <div style="flex:1;min-width:0">
+      <div class="notif-title" style="color:${iconColor}">${title}</div>
+      <div class="notif-body">${body}</div>
+    </div>
+    <button class="notif-close" onclick="this.closest('.notif-card').remove()">✕</button>`;
+  container.appendChild(card);
+  if(duration>0)setTimeout(()=>{if(card.parentNode)card.remove();},duration);
+}
+
+// Pre-session reminder polling (in-app fallback while app is open)
+function checkPreSessionReminder(){
+  if(!G)return;
+  const now=new Date();const dow=now.getDay();
+  const mt=MISSION_TIMES[dow];if(!mt)return;
+  const mission=MISSIONS.find(m=>m.day===dow);
+  if(mission&&G.sessions.some(s=>s.date===todayStr()&&s.mid===mission.id))return;
+  const missionStart=new Date(now);missionStart.setHours(mt.h,mt.m,0,0);
+  const diffSecs=Math.round((missionStart-now)/1000);
+  if(diffSecs>0&&diffSecs<=600&&!_reminderShown){
+    _reminderShown=true;_reminderSecsLeft=diffSecs;
+    showReminderBanner(mt.label,diffSecs);
+    playAlert('reminder');
+    showToast('¡Misión en '+Math.ceil(diffSecs/60)+' min!',mt.label,'warn',8000);
+    // Also fire native notification if permission granted
+    sendNativeNotif('⚔ ¡Misión en '+Math.ceil(diffSecs/60)+' min!',mt.label+' · ¡Prepárate!','sq-reminder');
+  }
+}
+
+function showReminderBanner(label,secsLeft){
+  const banner=document.getElementById('reminder-banner');
+  document.getElementById('rem-body').textContent='Prepárate para: '+label;
+  banner.style.display='block';_reminderSecsLeft=secsLeft;
+  if(_reminderInterval)clearInterval(_reminderInterval);
+  _reminderInterval=setInterval(()=>{
+    _reminderSecsLeft--;
+    const m=Math.floor(_reminderSecsLeft/60),s=_reminderSecsLeft%60;
+    const cd=document.getElementById('rem-countdown');
+    if(cd)cd.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+    if(_reminderSecsLeft<=0){clearInterval(_reminderInterval);dismissReminder();}
+  },1000);
+}
+function dismissReminder(){
+  document.getElementById('reminder-banner').style.display='none';
+  if(_reminderInterval)clearInterval(_reminderInterval);
+}
+
+function checkArenaWarning(){
+  if(_brk||_warningShown)return;
+  if(_secs===600){
+    _warningShown=true;
+    playWarningAlert();
+    showToast('¡10 minutos para terminar!','Empieza a cerrar lo que estás haciendo y prepara tu resumen.','danger',10000);
+    sendNativeNotif('⚔ Study Quest — ¡10 min para terminar!','Empieza a cerrar lo que estás haciendo.','sq-arena');
+  }
+}
+function resetWarningFlag(){_warningShown=false;}
+
+function startReminderPolling(){
+  checkPreSessionReminder();
+  setInterval(checkPreSessionReminder,30000);
+  // Schedule SW notification for today's mission
+  setTimeout(scheduleAllMissionNotifs,1500);
+}
+
+// ──────────────────────────────────────────────
+// STATS PAGE
+// ──────────────────────────────────────────────
+let _chartXp=null,_chartSkills=null,_chartDays=null;
+let _xpRangeWeeks=4;
+
+function setXpRange(weeks,btn){
+  _xpRangeWeeks=weeks;
+  document.querySelectorAll('#xp-range .range-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderXpChart();
+}
+
+// Get Monday of a given date's week (ISO week)
+function weekKey(dateStr){
+  const d=new Date(dateStr+'T12:00:00');
+  const day=d.getDay();
+  const diff=d.getDate()-(day===0?6:day-1);
+  const mon=new Date(d);mon.setDate(diff);
+  return mon.toISOString().split('T')[0];
+}
+
+function getWeekLabel(isoMonday){
+  const d=new Date(isoMonday+'T12:00:00');
+  return `${d.getDate()}/${d.getMonth()+1}`;
+}
+
+function renderStats(){
+  renderKPIs();
+  renderXpChart();
+  renderSkillsChart();
+  renderDaysChart();
+  renderSkillDetail();
+}
+
+function renderKPIs(){
+  const s=G.sessions;
+  const totalXP=G.xp;
+  const totalMin=totalMins();
+  const metCount=s.filter(x=>x.met).length;
+  const rate=s.length?Math.round((metCount/s.length)*100):0;
+  // XP this week
+  const now=new Date();
+  const weekStart=new Date(now);
+  weekStart.setDate(now.getDate()-(now.getDay()===0?6:now.getDay()-1));
+  weekStart.setHours(0,0,0,0);
+  const xpThisWeek=s.filter(x=>new Date(x.date+'T12:00:00')>=weekStart).reduce((a,x)=>a+x.xp,0);
+  // XP last week
+  const lastWeekStart=new Date(weekStart);lastWeekStart.setDate(lastWeekStart.getDate()-7);
+  const lastWeekEnd=new Date(weekStart);lastWeekEnd.setMilliseconds(-1);
+  const xpLastWeek=s.filter(x=>{const d=new Date(x.date+'T12:00:00');return d>=lastWeekStart&&d<=lastWeekEnd;}).reduce((a,x)=>a+x.xp,0);
+  const weekDelta=xpLastWeek>0?Math.round(((xpThisWeek-xpLastWeek)/xpLastWeek)*100):null;
+  const str=streak();
+
+  document.getElementById('stats-kpi').innerHTML=`
+    <div class="kpi-card" style="border-top:2px solid var(--gold)">
+      <div class="kpi-val" style="color:var(--gold)">${totalXP}</div>
+      <div class="kpi-lbl">XP total</div>
+      <div class="kpi-delta" style="color:var(--amber)">+${xpThisWeek} XP esta semana</div>
+    </div>
+    <div class="kpi-card" style="border-top:2px solid var(--cyan)">
+      <div class="kpi-val" style="color:var(--cyan)">${totalMin}</div>
+      <div class="kpi-lbl">Minutos estudiados</div>
+      <div class="kpi-delta" style="color:var(--cyan2)">${Math.floor(totalMin/60)}h ${totalMin%60}m en total</div>
+    </div>
+    <div class="kpi-card" style="border-top:2px solid var(--green)">
+      <div class="kpi-val" style="color:var(--green)">${metCount}</div>
+      <div class="kpi-lbl">Misiones cumplidas</div>
+      <div class="kpi-delta" style="color:${rate>=70?'var(--green)':'var(--text3)'}">${rate}% tasa de éxito</div>
+    </div>
+    <div class="kpi-card" style="border-top:2px solid var(--purple)">
+      <div class="kpi-val" style="color:var(--purple)">${str}</div>
+      <div class="kpi-lbl">Racha actual</div>
+      <div class="kpi-delta" style="color:var(--text3)">${str>=3?'🔥 ¡Sigue así!':'Construye tu racha'}</div>
+    </div>`;
+}
+
+function renderXpChart(){
+  if(_chartXp){_chartXp.destroy();_chartXp=null;}
+  const weeks=_xpRangeWeeks;
+  // Build week buckets going back `weeks` weeks from current week
+  const now=new Date();
+  const thisMon=new Date(now);
+  thisMon.setDate(now.getDate()-(now.getDay()===0?6:now.getDay()-1));
+  thisMon.setHours(0,0,0,0);
+  const buckets=[];
+  for(let i=weeks-1;i>=0;i--){
+    const d=new Date(thisMon);d.setDate(thisMon.getDate()-i*7);
+    buckets.push({key:d.toISOString().split('T')[0],xp:0,label:getWeekLabel(d.toISOString().split('T')[0])});
+  }
+  // Fill XP into buckets
+  G.sessions.forEach(s=>{
+    const wk=weekKey(s.date);
+    const b=buckets.find(x=>x.key===wk);
+    if(b)b.xp+=s.xp;
+  });
+  // Running cumulative for area chart
+  let cum=0;
+  // XP before the window
+  const windowStart=new Date(buckets[0].key+'T00:00:00');
+  const priorXP=G.sessions.filter(s=>new Date(s.date+'T12:00:00')<windowStart).reduce((a,s)=>a+s.xp,0);
+  cum=priorXP;
+  const cumData=buckets.map(b=>{cum+=b.xp;return cum;});
+  const barData=buckets.map(b=>b.xp);
+
+  const ctx=document.getElementById('chart-xp').getContext('2d');
+  const accentHex=G.accentColor||'#f0c040';
+  _chartXp=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:buckets.map(b=>b.label),
+      datasets:[
+        {
+          type:'line',label:'XP Acumulado',data:cumData,
+          borderColor:accentHex,borderWidth:2,pointBackgroundColor:accentHex,
+          pointRadius:3,tension:0.3,fill:false,yAxisID:'y2',order:1
+        },
+        {
+          type:'bar',label:'XP Semana',data:barData,
+          backgroundColor:accentHex+'44',borderColor:accentHex+'88',
+          borderWidth:1,borderRadius:4,yAxisID:'y1',order:2
+        }
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:true,labels:{color:'#9090b8',font:{size:10},boxWidth:12,padding:10}},
+        tooltip:{backgroundColor:'#11142a',titleColor:'#e8eaf6',bodyColor:'#9090b8',borderColor:'#303360',borderWidth:1,
+          callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.parsed.y} XP`}}
+      },
+      scales:{
+        x:{grid:{color:'#1f2345'},ticks:{color:'#5a5a82',font:{size:9}}},
+        y1:{position:'left',grid:{color:'#1f2345'},ticks:{color:'#5a5a82',font:{size:9}},title:{display:false}},
+        y2:{position:'right',grid:{display:false},ticks:{color:accentHex+'aa',font:{size:9}}}
+      }
+    }
+  });
+}
+
+function renderSkillsChart(){
+  if(_chartSkills){_chartSkills.destroy();_chartSkills=null;}
+  const skillMins={};
+  SKILLS.forEach(s=>{skillMins[s.id]=0;});
+  G.sessions.forEach(s=>{if(skillMins[s.skill]!==undefined)skillMins[s.skill]+=s.mins;});
+  const labels=SKILLS.map(s=>s.name);
+  const data=SKILLS.map(s=>skillMins[s.id]);
+  const colors=SKILLS.map(s=>s.color);
+  const ctx=document.getElementById('chart-skills').getContext('2d');
+  _chartSkills=new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels,
+      datasets:[{
+        data,backgroundColor:colors.map(c=>c+'99'),borderColor:colors,
+        borderWidth:2,hoverOffset:8
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      cutout:'62%',
+      plugins:{
+        legend:{position:'right',labels:{color:'#9090b8',font:{size:10},boxWidth:10,padding:8}},
+        tooltip:{backgroundColor:'#11142a',titleColor:'#e8eaf6',bodyColor:'#9090b8',borderColor:'#303360',borderWidth:1,
+          callbacks:{label:ctx=>{
+            const v=ctx.parsed;const total=ctx.dataset.data.reduce((a,b)=>a+b,0);
+            const pct=total?Math.round((v/total)*100):0;
+            return`${ctx.label}: ${v} min (${pct}%)`;
+          }}}
+      }
+    }
+  });
+  // Center total label
+  Chart.register({
+    id:'centerText',
+    afterDraw(chart){
+      if(chart.config.type!=='doughnut')return;
+      const{ctx:c,chartArea:{left,right,top,bottom}}=chart;
+      const cx=(left+right)/2,cy=(top+bottom)/2;
+      const total=chart.data.datasets[0].data.reduce((a,b)=>a+b,0);
+      c.save();
+      c.textAlign='center';c.textBaseline='middle';
+      c.font='700 18px Cinzel,serif';c.fillStyle='#e8eaf6';
+      c.fillText(total,cx,cy-7);
+      c.font='500 9px "Exo 2",sans-serif';c.fillStyle='#5a5a82';
+      c.fillText('MIN',cx,cy+10);
+      c.restore();
+    }
+  });
+}
+
+function renderDaysChart(){
+  if(_chartDays){_chartDays.destroy();_chartDays=null;}
+  const dayNames=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const dayCounts=Array(7).fill(0);
+  const dayMins=Array(7).fill(0);
+  G.sessions.forEach(s=>{
+    const dow=new Date(s.date+'T12:00:00').getDay();
+    dayCounts[dow]++;dayMins[dow]+=s.mins;
+  });
+  const ctx=document.getElementById('chart-days').getContext('2d');
+  const studyColor='#00e5ff';const minColor='#b06cff';
+  _chartDays=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:dayNames,
+      datasets:[
+        {label:'Sesiones',data:dayCounts,backgroundColor:studyColor+'55',borderColor:studyColor+'99',borderWidth:1,borderRadius:4,yAxisID:'y1'},
+        {label:'Minutos',data:dayMins,backgroundColor:minColor+'44',borderColor:minColor+'88',borderWidth:1,borderRadius:4,yAxisID:'y2'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:true,labels:{color:'#9090b8',font:{size:10},boxWidth:10,padding:8}},
+        tooltip:{backgroundColor:'#11142a',titleColor:'#e8eaf6',bodyColor:'#9090b8',borderColor:'#303360',borderWidth:1}
+      },
+      scales:{
+        x:{grid:{color:'#1f2345'},ticks:{color:'#5a5a82',font:{size:10}}},
+        y1:{position:'left',grid:{color:'#1f2345'},ticks:{color:studyColor+'99',font:{size:9},stepSize:1}},
+        y2:{position:'right',grid:{display:false},ticks:{color:minColor+'99',font:{size:9}}}
+      }
+    }
+  });
+}
+
+function renderSkillDetail(){
+  const rows=SKILLS.map(sk=>{
+    const sessions=G.sessions.filter(s=>s.skill===sk.id);
+    const mins=sessions.reduce((a,s)=>a+s.mins,0);
+    const met=sessions.filter(s=>s.met).length;
+    const xp=sessions.reduce((a,s)=>a+s.xp,0);
+    const maxMins=Math.max(...SKILLS.map(s2=>G.sessions.filter(x=>x.skill===s2.id).reduce((a,x)=>a+x.mins,0)),1);
+    const pct=Math.round((mins/maxMins)*100);
+    const progress=G.skills.find(s=>s.id===sk.id)?.progress||0;
+    return`<div class="skill-stat-row">
+      <div class="skill-stat-icon" style="background:${sk.color}22;color:${sk.color}"><i class="ti ${sk.icon}"></i></div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px">
+          <span style="font-size:12px;font-weight:600;color:${sk.color}">${sk.name}</span>
+          <span style="font-size:10px;color:var(--text2)">${mins} min · ${xp} XP · ${met} misiones</span>
+        </div>
+        <div class="skill-stat-bar">
+          <div class="skill-stat-fill" style="width:${pct}%;background:${sk.color}"></div>
+        </div>
+        <div style="font-size:9px;color:var(--text3);margin-top:3px">Progreso: ${progress}% · Nivel ${Math.floor(progress/10)}</div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('stats-skill-detail').innerHTML=rows||'<div class="empty"><i class="ti ti-chart-bar"></i>Sin datos todavía. ¡Ve a batallar!</div>';
+}
+
+// ──────────────────────────────────────────────
+// NAVIGATION
+// ──────────────────────────────────────────────
+function goto(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  ['base','ruta','arena','grimorio','stats','trofeos'].forEach((p,i)=>{
+    if(p===page)document.querySelectorAll('nav button')[i].classList.add('active');
+  });
+  if(page==='base')renderBase();
+  if(page==='ruta')renderRuta();
+  if(page==='arena')renderArenaSetup();
+  if(page==='grimorio')renderGrimorio();
+  if(page==='stats')renderStats();
+  if(page==='trofeos')renderTrophies();
+}
+
+// ──────────────────────────────────────────────
+// INIT
+// ──────────────────────────────────────────────
+registerSW();
+if(loadG()&&G){showApp();startReminderPolling();}
+document.querySelector('.cdot').classList.add('sel');
+</script>
+</body>
+</html>
